@@ -1,8 +1,8 @@
-import { ReactComponent as BirdieBack } from "../../assets/birdie-back.svg";
-import { ReactComponent as BirdieTop } from "../../assets/birdie-top.svg";
-import { ReactComponent as BirdieSide } from "../../assets/birdie-side.svg";
-import { ReactComponent as BirdieQuarter } from "../../assets/birdie-quarter.svg";
-import { ReactComponent as Birdie3Quarter } from "../../assets/birdie-3-quarter.svg";
+import BirdieBack from "./svg/birdie-back";
+import BirdieTop from "./svg/birdie-top";
+import BirdieSide from "./svg/birdie-side";
+import BirdieQuarter from "./svg/birdie-quarter";
+import Birdie3Quarter from "./svg/birdie-3-quarter";
 // Court dimensions: (i am using a conversion of 32px/ft)
 // from post to service line: 6.5 ft (182px)
 // full court length: 44 ft (1232px)

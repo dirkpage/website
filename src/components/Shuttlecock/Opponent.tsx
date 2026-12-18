@@ -96,7 +96,7 @@ function Opponent({ x = 0, y = 0, message }: { x?: number, y?: number, message?:
                 <div style={{position: "absolute", width: "200px", left: x - AvatarSize, top: y - AvatarSize, display: "flex"}}>
                     <div style={{
                         padding: 6,
-                        fontFamily: "'VT323', monospace",
+                        fontFamily: "var(--font-vt323), monospace",
                         fontSize: 24,
                         borderRadius: "6px 6px 0 6px",
                         background: "linear-gradient(45deg, rgba(0,72,121,1) 0%, rgba(0,73,162,1) 39%, rgba(0,103,226,1) 100%)"

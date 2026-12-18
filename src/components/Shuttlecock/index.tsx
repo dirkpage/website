@@ -1,3 +1,4 @@
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { 
@@ -379,7 +380,7 @@ export const Shuttlecock = () => {
             return;
         }
         let reactionTimer: NodeJS.Timeout | null;
-        let moveTimer: NodeJS.Timer | null;
+        let moveTimer: ReturnType<typeof setInterval> | null;
         // check if the destination is on our side of the court
         if (birdieDestination.x >= CourtDimensions.width/2) {
             reactionTimer = setTimeout(() => {
@@ -667,7 +668,7 @@ export const Shuttlecock = () => {
                 {gameMessage && (
                     <div style={{width: CourtDimensions.width + CourtDimensions.spaceToWall*2 + CourtDimensions.lineWidth/2, height: CourtDimensions.height/4, position: "absolute", left: -CourtDimensions.spaceToWall-CourtDimensions.lineWidth/2, backgroundColor: "rgba(10, 10, 10, 0.5)", display: "table"}} >
                         <div style={{display: "table-cell", verticalAlign: "middle", textAlign: "center"}}>
-                            <div style={{fontFamily: "'Bebas Neue', cursive", fontSize: CourtDimensions.height/6, textShadow: `2px 2px 2px black`}}>
+                            <div style={{fontFamily: "var(--font-bebas-neue), cursive", fontSize: CourtDimensions.height/6, textShadow: `2px 2px 2px black`}}>
                                 {gameMessage}
                             </div>
                         </div>
@@ -676,7 +677,7 @@ export const Shuttlecock = () => {
                 {/* {gameState.stage !== null && (
                     <div style={{width: CourtDimensions.width + CourtDimensions.spaceToWall*2 + CourtDimensions.lineWidth/2, height: CourtDimensions.height/12, position: "absolute", top: CourtDimensions.height/2, left: -CourtDimensions.spaceToWall-CourtDimensions.lineWidth/2, display: "table"}} >
                         <div style={{display: "table-cell", verticalAlign: "middle", textAlign: "center", width: CourtDimensions.width/6, backgroundColor: "grey"}}>
-                            <div style={{fontFamily: "'Bebas Neue', cursive", fontSize: CourtDimensions.height/3}}>
+                            <div style={{fontFamily: "var(--font-bebas-neue), cursive", fontSize: CourtDimensions.height/3}}>
                                 <button onClick={() => window.location.reload()}>Play Again</button>
                             </div>
                         </div>

@@ -1,0 +1,61 @@
+# Rebuilds resume.pdf from resume/resume.md, builds the Next.js static export
+# and deploys it to GitHub Pages on every push to main. Nothing to run by hand.
+#
+# One-time setup: repo Settings -> Pages -> Build and deployment -> Source:
+# "GitHub Actions", with dirkpage.dev as the custom domain.
+name: Build resume and deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # Use the runner's Chrome for md-to-pdf instead of downloading Puppeteer's.
+      PUPPETEER_SKIP_DOWNLOAD: "1"
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+
+      # Installs the pnpm version named in package.json's "packageManager".
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Writes resume/resume.pdf and copies it to public/resume/ for the site.
+      - name: Build resume PDF
+        run: pnpm resume:pdf
+
+      # Static export to out/ (next.config.ts: output: "export").
+      - name: Build site
+        run: pnpm build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
