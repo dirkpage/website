@@ -1,0 +1,33 @@
+# Weekly version-update pull requests for npm packages (pnpm) and workflow
+# actions. Security fixes are separate: Dependabot security updates open those
+# as soon as an advisory is published.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Skip releases younger than a week, so a hijacked package version is
+    # usually caught and pulled before it is offered here.
+    cooldown:
+      default-days: 7
+    groups:
+      # One PR for all minor and patch updates; majors get their own PRs.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Matches the Node major in .nvmrc; bump both together by hand.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
