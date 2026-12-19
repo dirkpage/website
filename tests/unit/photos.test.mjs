@@ -3,11 +3,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { processPhoto } from "../../scripts/photos.mjs";
+import { processAll, processPhoto } from "../../scripts/photos.mjs";
 import { photoName, photoSources } from "../../src/content/photos.ts";
 
 async function withDir(fn) {
@@ -79,6 +79,34 @@ test("names outputs predictably", () => {
   assert.equal(photoName("badminton.jpeg"), "badminton");
   assert.equal(photoName("  Lake -- Day 2!.png"), "lake-day-2");
 });
+
+test("names with accents keep their letters", () => {
+  assert.equal(photoName("Café Crème.jpg"), "cafe-creme");
+});
+
+test("rejects a name with no letters or digits", () =>
+  withDir(async (dir) => {
+    const input = join(dir, "日本.jpg");
+    await solid(600, 400).jpeg().toFile(input);
+    await assert.rejects(processPhoto(input, join(dir, "out")), /日本\.jpg: .*no letters or digits/);
+  }));
+
+test("an unreadable photo's error names the file", () =>
+  withDir(async (dir) => {
+    const input = join(dir, "renamed-heic.jpg");
+    await writeFile(input, "not really a jpeg");
+    await assert.rejects(processPhoto(input, join(dir, "out")), /^Error: renamed-heic\.jpg: /);
+  }));
+
+test("two originals with the same output name are refused before writing", () =>
+  withDir(async (dir) => {
+    const source = join(dir, "in");
+    await mkdir(source);
+    await solid(600, 400).jpeg().toFile(join(source, "Sailing.JPG"));
+    await solid(600, 400).png().toFile(join(source, "sailing.png"));
+    await assert.rejects(processAll(source, join(dir, "out")), /Sailing\.JPG and sailing\.png both become "sailing"/);
+    assert.equal(existsSync(join(dir, "out")), false, "nothing written");
+  }));
 
 test("rejects HEIC with a clear message", () =>
   withDir(async (dir) => {

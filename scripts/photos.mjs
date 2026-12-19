@@ -17,30 +17,45 @@ export async function processPhoto(inputPath, outDir) {
   const file = basename(inputPath);
   if (HEIC.has(ext)) throw new Error(`${file}: HEIC is not supported. Export it as JPEG first.`);
   if (!READABLE.has(ext)) throw new Error(`${file}: only JPEG, PNG and WebP photos are supported.`);
-  await mkdir(outDir, { recursive: true });
   const name = photoName(file);
+  if (!name) throw new Error(`${file}: the name has no letters or digits to name the web copies after. Rename it.`);
+  await mkdir(outDir, { recursive: true });
   const written = [];
   for (const width of PHOTO_WIDTHS) {
     const out = join(outDir, `${name}-${width}.webp`);
-    await sharp(inputPath).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toFile(out);
+    try {
+      await sharp(inputPath).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toFile(out);
+    } catch (error) {
+      throw new Error(`${file}: ${error.message}`, { cause: error });
+    }
     written.push(out);
   }
   return written;
 }
 
+// Processes every original in sourceDir into outDir; returns the paths written.
+export async function processAll(sourceDir, outDir) {
+  const files = (await readdir(sourceDir).catch(() => [])).filter((f) => !f.startsWith(".")).sort();
+  // Refuse before writing anything if two originals would overwrite each other.
+  const seen = new Map();
+  for (const file of files) {
+    const name = photoName(file);
+    if (name && seen.has(name)) throw new Error(`${seen.get(name)} and ${file} both become "${name}". Rename one of them.`);
+    seen.set(name, file);
+  }
+  const written = [];
+  for (const file of files) written.push(...(await processPhoto(join(sourceDir, file), outDir)));
+  return written;
+}
+
 async function main() {
   const root = fileURLToPath(new URL("..", import.meta.url));
-  const source = join(root, "photos");
-  const files = (await readdir(source).catch(() => null))?.filter((f) => !f.startsWith(".")).sort();
-  if (!files?.length) {
+  const written = await processAll(join(root, "photos"), join(root, "public", "photos"));
+  if (!written.length) {
     console.log("No photos found. Put originals in photos/ at the repo root, then run pnpm photos again.");
     return;
   }
-  for (const file of files) {
-    for (const out of await processPhoto(join(source, file), join(root, "public", "photos"))) {
-      console.log(out.slice(root.length));
-    }
-  }
+  for (const out of written) console.log(out.slice(root.length));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

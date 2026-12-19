@@ -23,10 +23,13 @@ export function photoSources(name: string): { src: string; srcSet: string } {
   };
 }
 
-// The output name for an original file: "Sailing Trip.JPG" -> "sailing-trip".
+// The output name for an original file: "Sailing Trip.JPG" -> "sailing-trip",
+// "Café.jpg" -> "cafe". Empty when the name has no Latin letters or digits.
 export function photoName(fileName: string): string {
   return fileName
     .replace(/\.[^.]+$/, "")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
