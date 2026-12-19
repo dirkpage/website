@@ -20,6 +20,11 @@ updates:
       # Matches the Node major in .nvmrc; bump both together by hand.
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # TypeScript 7 (the native compiler) can't be installed alongside this
+      # project's Next.js and ESLint packages yet, which fails every run.
+      # Remove this once they support it.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
