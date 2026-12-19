@@ -28,9 +28,9 @@ export default function GameFrame({
   children: ReactNode;
 }) {
   return (
-    <div className={className}>
+    <div className={`flex min-h-dvh flex-col ${className ?? ""}`}>
       <SiteHeader current="games" back={{ href: "/games/", label: "games" }} wide />
-      <main className="mx-auto w-full max-w-[1440px] px-5 sm:px-8">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 sm:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3 pt-4">
           <h1 className="font-pixel text-3xl sm:text-4xl">{title}</h1>
           {hud && <div className="rounded-md border-[1.5px] border-ink bg-card px-3 py-1 font-mono text-sm shadow-pop">{hud}</div>}
@@ -38,7 +38,14 @@ export default function GameFrame({
         <div className="mt-4 max-w-md">
           <DesktopOnlyNote />
         </div>
-        <div className="mt-4 overflow-x-auto">
+        {/* Sprites draw up to about 80px past the court's edges, as they do on
+            main. From 2xl (1536px) the court fits with room around it, so
+            nothing clips. Narrower, the play area scrolls sideways, and
+            padding inside the scroller leaves room for the sprites, so they
+            are not cut off and it never scrolls up and down. The negative
+            top margin keeps the court where it was; the padding beside it
+            starts at the page edge (the -mx) so the page never scrolls. */}
+        <div className="-mx-5 -mt-16 overflow-x-auto px-5 pt-20 pb-20 sm:-mx-8 sm:px-14 2xl:mx-0 2xl:mt-4 2xl:overflow-visible 2xl:p-0">
           <div data-play-area className="legacy-fence">
             {children}
           </div>

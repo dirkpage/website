@@ -12,7 +12,7 @@ export default function Home() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl px-5 sm:px-8">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 sm:px-8">
         <section className="pt-10 sm:pt-20">
           <h1 className="font-display text-[clamp(2.5rem,9vw,4.5rem)] leading-none">{home.name}</h1>
           <p className="mt-3 text-ink-muted">{home.role}</p>

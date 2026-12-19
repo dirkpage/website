@@ -14,7 +14,7 @@ export default function GamesPage() {
   return (
     <>
       <SiteHeader current="games" />
-      <main className="mx-auto w-full max-w-5xl px-5 pt-8 sm:px-8 sm:pt-12">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 sm:px-8 sm:pt-12">
         <h1 className="font-pixel text-4xl sm:text-5xl">Games</h1>
         <p className="mt-2 font-mono text-sm text-ink-muted">small things I made for fun</p>
         <div className="mt-6 max-w-md">

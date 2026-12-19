@@ -18,9 +18,9 @@ export default function GlobalNotFound() {
       <head>
         <ThemeScript />
       </head>
-      <body>
+      <body className="flex min-h-dvh flex-col">
         <SiteHeader />
-        <main className="mx-auto w-full max-w-3xl px-5 pt-16 sm:px-8 sm:pt-24">
+        <main className="mx-auto w-full max-w-3xl flex-1 px-5 pt-16 sm:px-8 sm:pt-24">
           <p className="font-pixel text-5xl text-ink-muted">404</p>
           <h1 className="mt-3 font-display text-3xl sm:text-4xl">That page doesn&apos;t exist.</h1>
           <div className="mt-8 max-w-xs">

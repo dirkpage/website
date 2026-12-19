@@ -375,6 +375,119 @@ export const checks = {
     }
   },
 
+  // On pages shorter than the window the footer sits at the bottom of the
+  // window; it is never fixed or sticky, so on long pages it follows the content.
+  async checkFooterAtBottom(browser, base) {
+    const failures = [];
+    for (const path of ["/", "/games/", "/badminton/", NOT_FOUND_PATH]) {
+      for (const height of [800, 2400]) {
+        const page = await openPage(browser, base + path, { width: 1280, height });
+        const m = await page.evaluate(() => {
+          const footer = document.querySelector("footer");
+          const r = footer.getBoundingClientRect();
+          return {
+            position: getComputedStyle(footer).position,
+            bottom: r.bottom + window.scrollY,
+            docHeight: document.documentElement.scrollHeight,
+            innerHeight: window.innerHeight,
+          };
+        });
+        if (m.position !== "static") failures.push(`${path}: footer is position ${m.position}`);
+        const expected = Math.max(m.docHeight, m.innerHeight);
+        if (Math.abs(m.bottom - expected) > 1) {
+          failures.push(`${path} at 1280x${height}: footer ends at ${m.bottom}px, page ends at ${expected}px`);
+        }
+        await page.close();
+      }
+    }
+    if (failures.length) throw new Error(failures.join("\n"));
+  },
+
+  // Sprites may draw past the court's edge (on main they spill over the page).
+  // Whatever wraps the play area must not cut them off or start scrolling up
+  // and down when the player walks into a corner or aims at the bottom wall.
+  async checkPlayAreaNotClipped(browser, base) {
+    const failures = [];
+    for (const width of [1280, 1600]) {
+      const page = await openPage(browser, null, { width, height: 1000 });
+      try {
+        await page.goto(base + "/badminton/", { waitUntil: "networkidle0" });
+        await page.evaluate(() => document.fonts.ready);
+        const measure = (where) =>
+          page.evaluate((where) => {
+            const out = [];
+            const court = document.querySelector("#game-container");
+            const sprites = [...document.querySelectorAll("#court svg")].filter((s) => s.getBoundingClientRect().width > 0);
+            for (let el = court.parentElement; el && el !== document.body; el = el.parentElement) {
+              const cs = getComputedStyle(el);
+              if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+              if (el.scrollHeight > el.clientHeight) out.push(`${where}: a wrapper scrolls vertically (${el.scrollHeight} > ${el.clientHeight})`);
+              const box = el.getBoundingClientRect();
+              for (const s of sprites) {
+                const r = s.getBoundingClientRect();
+                const x = r.left - box.left - el.clientLeft + el.scrollLeft;
+                const y = r.top - box.top - el.clientTop + el.scrollTop;
+                if (x < -0.5 || y < -0.5 || x + r.width > el.scrollWidth + 0.5 || y + r.height > el.clientHeight + 0.5) {
+                  out.push(`${where}: a ${Math.round(r.width)}px sprite is cut off by a wrapper`);
+                }
+              }
+            }
+            for (const s of sprites) {
+              const r = s.getBoundingClientRect();
+              if (r.left + window.scrollX < -0.5 || r.top + window.scrollY < -0.5) out.push(`${where}: a sprite is off the page's top or left edge`);
+            }
+            return out;
+          }, where);
+        const hold = async (keys, ms) => {
+          for (const k of keys) await page.keyboard.down(k);
+          await new Promise((done) => setTimeout(done, ms));
+          for (const k of keys) await page.keyboard.up(k);
+          await new Promise((done) => setTimeout(done, 100));
+        };
+        await hold(["a", "s"], 1500);
+        failures.push(...(await measure(`${width}px, bottom-left corner`)));
+        await hold(["w"], 2000);
+        failures.push(...(await measure(`${width}px, top-left corner`)));
+        const court = await page.evaluate(() => {
+          const r = document.querySelector("#court").getBoundingClientRect();
+          return { x: r.left + r.width * 0.75, y: r.bottom + 150 };
+        });
+        await page.mouse.move(court.x, court.y - 200);
+        await page.mouse.move(court.x, court.y);
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        failures.push(...(await measure(`${width}px, aiming below the court`)));
+      } finally {
+        await page.close();
+      }
+    }
+    if (failures.length) throw new Error([...new Set(failures)].join("\n"));
+  },
+
+  // With site storage blocked, reading window.localStorage itself throws.
+  // The switch must still flip the theme without an uncaught error.
+  async checkToggleBlockedStorage(browser, base) {
+    const context = await browser.createBrowserContext();
+    const page = await context.newPage();
+    try {
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.evaluateOnNewDocument(() => {
+        Object.defineProperty(window, "localStorage", {
+          get() {
+            throw new DOMException("Access is denied for this document.", "SecurityError");
+          },
+        });
+      });
+      await page.goto(base + "/", { waitUntil: "networkidle0" });
+      const before = await themeOf(page);
+      await page.click("[data-theme-toggle]");
+      if ((await themeOf(page)) === before) throw new Error("the switch did not flip the theme");
+      if (errors.length) throw new Error(`uncaught errors: ${errors.join("; ")}`);
+    } finally {
+      await context.close();
+    }
+  },
+
   async checkIcons(browser, base) {
     const page = await openPage(browser, base + "/");
     try {
