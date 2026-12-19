@@ -1,0 +1,50 @@
+/* Colour tokens for the main site and the games section, named by role.
+   html[data-theme] is set before first paint by the theme script
+   (src/lib/theme.ts). Without JavaScript there is no data-theme, and the
+   prefers-color-scheme fallback below applies instead.
+   The three blocks are checked by tests/unit/tokens.test.mjs. */
+
+:root {
+  color-scheme: light;
+  --paper: #F6F1E6;
+  --paper-2: #EFE7D6;
+  --card: #FFFFFF;
+  --ink: #1C1A17;
+  --ink-muted: #5E574D;
+  --hairline: #D8CEBD;
+  --accent: #FF6B4A;
+  --highlight: #FFD23F;
+  --accent-alt: #4A7BFF;
+  --on-accent: #1C1A17;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #17151F;
+  --paper-2: #1F1C29;
+  --card: #221F2D;
+  --ink: #F3EEE3;
+  --ink-muted: #A9A3B5;
+  --hairline: #3A3647;
+  --accent: #FF8A4C;
+  --highlight: #FFD23F;
+  --accent-alt: #FF5C8A;
+  --on-accent: #17151F;
+}
+
+/* Keep in sync with [data-theme="dark"] above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --paper: #17151F;
+    --paper-2: #1F1C29;
+    --card: #221F2D;
+    --ink: #F3EEE3;
+    --ink-muted: #A9A3B5;
+    --hairline: #3A3647;
+    --accent: #FF8A4C;
+    --highlight: #FFD23F;
+    --accent-alt: #FF5C8A;
+    --on-accent: #17151F;
+  }
+}

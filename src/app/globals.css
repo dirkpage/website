@@ -1,30 +1,65 @@
 /* Site-wide styles for the (site) layout and the 404 page.
-   The resume page has its own root layout and uses resume/resume.css instead.
-   Deliberately no global `box-sizing: border-box`: the badminton game's court
-   math assumes the default content-box sizing. */
+   The resume page has its own root layout and uses resume/resume.css instead. */
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted: #666;
-  --rule: #e5e5e5;
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* dark: utilities follow html[data-theme="dark"], which the theme script sets.
+   Without JavaScript the tokens still follow the system setting, but dark:
+   utilities do not, so prefer tokens over dark: utilities. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+  --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
+  --color-accent-alt: var(--accent-alt);
+  --color-on-accent: var(--on-accent);
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-pixel: var(--font-pixelify), monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --shadow-pop: 3px 3px 0 var(--ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #a0a0a0;
-    --rule: #2a2a2a;
-    color-scheme: dark;
+@layer base {
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
   }
-}
 
-body {
-  margin: 0;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  :focus-visible {
+    outline: 2px solid var(--accent-alt);
+    outline-offset: 2px;
+  }
+
+  /* Hover and press movement on cards uses motion-safe: utilities, so it is
+     already off under prefers-reduced-motion. Never reset `transform` globally
+     here: a CSS transform overrides SVG transform attributes, which the games
+     use to position sprites. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+    }
+  }
+
+  /* The legacy fence. Tailwind's reset (preflight) switches every element to
+     border-box sizing, makes SVGs block-level and strips button styles, but the
+     badminton court's maths assumes browser defaults. GameFrame wraps each
+     play area in .legacy-fence, which rolls every element inside back to the
+     browser's defaults. Inline styles and CSS modules outrank layered rules, so
+     the game's own styling still applies. Remove this once the games size
+     themselves without relying on browser defaults. */
+  .legacy-fence,
+  .legacy-fence * {
+    all: revert-layer;
+  }
 }

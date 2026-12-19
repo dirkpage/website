@@ -8,6 +8,14 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   // Next's image optimizer needs a server; serve images as-is.
   images: { unoptimized: true },
+  // Tailwind CSS v4 runs as a Turbopack loader on CSS files.
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+      },
+    },
+  },
   experimental: {
     // The site has two root layouts ((site) and (resume)), so the 404 page
     // comes from src/app/global-not-found.tsx.

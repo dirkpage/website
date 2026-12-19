@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fontVariables } from "../fonts";
 import "../globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 // group with its own root layout, so its print stylesheet never loads here.
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" className={fontVariables}>
       <body>{children}</body>
     </html>
   );
