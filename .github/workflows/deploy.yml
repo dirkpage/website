@@ -19,12 +19,12 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Build and deploy are separate jobs: when deploy-pages runs in the same job as
+# upload-pages-artifact it can miss the just-uploaded artifact
+# (https://github.com/actions/deploy-pages/issues/451).
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     env:
       # Use the runner's Chrome for the resume PDF instead of downloading Puppeteer's.
       PUPPETEER_SKIP_DOWNLOAD: "1"
@@ -61,5 +61,12 @@ jobs:
         with:
           path: out
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
