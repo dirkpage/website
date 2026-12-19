@@ -85,9 +85,14 @@ const gameWinner = (playerScore: number, opponentScore: number) => {
     return result;
 } 
 
+// a random entry of a list
+const pickOne = <T,>(list: T[]) => list[Math.floor(Math.random()*list.length)];
+
 export const Shuttlecock = () => {
 
     const courtRef = useRef<HTMLDivElement>(null);
+    // read by the movement timers, which keep running but do nothing while the game is paused
+    const pausedRef = useRef(false);
 
     const [gameState, setGameState] = useState<GameState>({
         scores: {
@@ -245,7 +250,7 @@ export const Shuttlecock = () => {
                     setGameMessage("Point Player");
                     const exclamations = ["Gah!", "Nice shot!", "@#$%&!", ""];
                     // in, award point to player
-                    setOpponentMessage(exclamations[Math.round(Math.random()*exclamations.length-1)]);
+                    setOpponentMessage(pickOne(exclamations));
                     setGameState((state) => ({
                         ...state,
                         stage: 'dead',
@@ -261,7 +266,7 @@ export const Shuttlecock = () => {
                     const exclamations = ["Yes!", "Let's go!", "Nice try!", ""];
                     // out, award point to opponent
                     // on the board or game bird possibility
-                    setOpponentMessage(exclamations[Math.round(Math.random()*exclamations.length-1)]);
+                    setOpponentMessage(pickOne(exclamations));
                     setGameState((state) => ({
                         ...state,
                         stage: 'dead',
@@ -285,7 +290,7 @@ export const Shuttlecock = () => {
                     const exclamations = ["Yes!", "Let's go!", "Haha!", ""];
                     // in, award point to opponent
                     // on the board or game bird possibility
-                    setOpponentMessage(exclamations[Math.round(Math.random()*exclamations.length-1)]);
+                    setOpponentMessage(pickOne(exclamations));
                     setGameState((state) => ({
                         ...state,
                         stage: 'dead',
@@ -300,7 +305,7 @@ export const Shuttlecock = () => {
                     setGameMessage(x < 0 ? "Long" : (isService ? (gameState.scores.opponent % 2 === 1) ? (y < 0 || y > CourtDimensions.height/2) : (y < CourtDimensions.height/2 || y > CourtDimensions.height) : (y < 0 || y > CourtDimensions.height)) ? "Wide" : "Short");
                     const exclamations = ["Good eye!", "No!", "So close!", ""];
                     // out, award point to player
-                    setOpponentMessage(exclamations[Math.round(Math.random()*exclamations.length-1)]);
+                    setOpponentMessage(pickOne(exclamations));
                     setGameState((state) => ({
                         ...state,
                         stage: 'dead',
@@ -322,7 +327,8 @@ export const Shuttlecock = () => {
     const [s, setS] = useState(false);
     const [d, setD] = useState(false);
     const setKey = (key: string, isPressed: boolean) => {
-        switch (key) {
+        // letters in either case, so Caps Lock or Shift doesn't stop the player
+        switch (key.length === 1 ? key.toLowerCase() : key) {
             case 'w':
                 setW(isPressed);
                 break;
@@ -336,12 +342,56 @@ export const Shuttlecock = () => {
                 setD(isPressed);
                 break;
             case 'Backspace':
-                window.location.reload();
+                if (isPressed) {
+                    restartGame();
+                }
                 break;
         }
     }
+    const releaseKeys = () => {
+        setW(false);
+        setA(false);
+        setS(false);
+        setD(false);
+    }
+    // start a new game from 0-0 without reloading the page
+    const restartGame = () => {
+        pausedRef.current = false;
+        setGameState({
+            scores: { player: 0, opponent: 0 },
+            hits: { player: 0, opponent: 0 },
+            server: 'player',
+            // 'dead' shows the message, then serves as after any point
+            stage: 'dead',
+            paused: false,
+        });
+        setGameMessage("New Game");
+        setOpponentMessage("");
+        setPlayerPosition(ServicePositions[0].player);
+        setOpponentPosition(ServicePositions[0].opponent);
+        setBirdieDestination(ServicePositions[0].player);
+        setBirdiePosition(ServicePositions[0].player);
+        setBirdieSize(1);
+        setBirdieStage(Stage.Down);
+        setBirdieAngle(180);
+        setPlayerSwing(false);
+        setOpponentSwing(false);
+    }
+    const pauseGame = () => {
+        pausedRef.current = true;
+        // the key-up for a held key is lost while the page is in the background
+        releaseKeys();
+        setGameState((state) => state.paused ? state : {...state, paused: true});
+    }
+    const resumeGame = () => {
+        pausedRef.current = false;
+        setGameState((state) => state.paused ? {...state, paused: false} : state);
+    }
     // handle input 
-    function keyDownHandler({key}: KeyboardEvent) {
+    function keyDownHandler({key, repeat}: KeyboardEvent) {
+        if (repeat && key === 'Backspace') {
+            return;
+        }
         setKey(key, true);
     }
     function keyUpHandler({key}: KeyboardEvent) {
@@ -352,6 +402,9 @@ export const Shuttlecock = () => {
         // based on keys pressed, set a timer that will increment / decrement x and y coordinates within a the court's limits
         if ((w || a || s || d)) {
             const timer = setInterval(() => {
+                if (pausedRef.current) {
+                    return;
+                }
                 // ok, so need to increment the players coordinates
                 setPlayerPosition(({x: lastX, y: lastY}) => {
                     const x = lastX + ((a && !d) ? -PlayerProperties.displacement : (d && !a) ? PlayerProperties.displacement : 0);
@@ -372,9 +425,10 @@ export const Shuttlecock = () => {
         // want to find relative coordinates of the right half of the court from these and the court ref
         // then set the crosshair position to that 
         if (courtRef.current) {
-            // get positions relative to court
-            const x = clientX - courtRef.current.offsetLeft
-            const y = clientY - courtRef.current.offsetTop;
+            // get positions relative to court, as it sits on screen right now (scrolling moves it)
+            const { left, top } = courtRef.current.getBoundingClientRect();
+            const x = clientX - left;
+            const y = clientY - top;
             setMousePosition({
                 x: Math.min(Math.max(CourtDimensions.width/2 - CourtDimensions.spaceToWall, x), CourtDimensions.width + CourtDimensions.spaceToWall),
                 y: Math.min(Math.max(0 - CourtDimensions.spaceToWall, y), CourtDimensions.height + CourtDimensions.spaceToWall)
@@ -382,14 +436,19 @@ export const Shuttlecock = () => {
         }
     }
 
-    const clickHandler = () => {
+    const clickHandler = ({button}: {button: number}) => {
+        if (button !== 0) {
+            return;
+        }
+        if (pausedRef.current) {
+            resumeGame();
+            return;
+        }
         setPlayerSwing(true);
     }
 
     useEffect(() => {
         if (playerSwing) {
-            console.log('player swing', playerPosition, mousePosition, birdiePosition);
-
             // if swing is good, then send the birdie on it's path (start a timer, which will update the birdie's position, 
             // until hit by something else, or it hits the ground, or service is called)
             // if player is within swing range of the birdie, then set the destination
@@ -402,7 +461,6 @@ export const Shuttlecock = () => {
                 (gameState.stage === 'service' || gameState.stage === 'rally') &&
                 birdieSize <= BirdieTooHigh
             ) {
-                console.log('player hit')
                 // then it's within the hit box, so set the destination
                 setBirdieDestination(mousePosition);
                 setGameState((state) => ({...state, stage: 'rally', hits: {...state.hits, player: state.hits.player + 1}}));
@@ -424,13 +482,15 @@ export const Shuttlecock = () => {
         // check if the destination is on our side of the court
         if (birdieDestination.x >= CourtDimensions.width/2) {
             reactionTimer = setTimeout(() => {
-                console.log('opponent moving');
                 // move to birdie location
                 // start a setInterval that will move the opponent
 
                 const destination = { ...birdieDestination };
 
                 moveTimer = setInterval(() => {
+                    if (pausedRef.current) {
+                        return;
+                    }
                     // ok, so move the opponent a little closer to the birdie destination
                     setOpponentPosition(({x, y}) => {
                         if (x === birdieDestination.x && y === birdieDestination.y) {
@@ -454,6 +514,9 @@ export const Shuttlecock = () => {
             // move the opponent to the center of the opponents side
             // start a setInterval that will move the opponent
             moveTimer = setInterval(() => {
+                if (pausedRef.current) {
+                    return;
+                }
                 setOpponentPosition(({x, y}) => {
                     if (x === destination.x && y === destination.y) {
                         clearInterval(moveTimer!);
@@ -481,6 +544,9 @@ export const Shuttlecock = () => {
     }, [birdieDestination, gameState.stage]);
 
     useEffect(() => {
+        if (gameState.paused) {
+            return;
+        }
         // if we're in range, hit it
         if (
             opponentPosition.x + OpponentProperties.swingRange >= birdiePosition.x && 
@@ -498,8 +564,6 @@ export const Shuttlecock = () => {
                 // wait then hit
                 const timer = setTimeout(() => {
                     // random spot on the other court
-                    console.log('opponent serve');
-
                     let x;
                     const isShort = Math.random() >= 0.95;
                     if (isShort) {
@@ -532,12 +596,10 @@ export const Shuttlecock = () => {
                 setOpponentSwing(true);
             }
         }
-    }, [opponentPosition, birdiePosition, birdieDestination, gameState.hits, gameState.stage]);
+    }, [opponentPosition, birdiePosition, birdieDestination, gameState.hits, gameState.stage, gameState.paused]);
 
     useEffect(() => {
         if (opponentSwing) {
-            console.log('opponent swing', opponentPosition, mousePosition, birdieDestination);
-
             const { x, y } = { ...birdieDestination };
             const isService = gameState.hits.player + gameState.hits.opponent < 2;
 
@@ -577,7 +639,6 @@ export const Shuttlecock = () => {
                 // 5% chance of missing the swing, or if birdie is too high
                 let chance = Math.random();
                 if (chance < 0.95 && birdieSize <= BirdieTooHigh) {
-                    console.log('opponent hit', gameState.hits);
                     // random spot on the other court
                     setBirdieDestination({
                         // add spaceToWall to range, then shift afterwards, covering the space from the wall to the net
@@ -618,12 +679,14 @@ export const Shuttlecock = () => {
             }
 
             const timer = setInterval(() => {
+                if (pausedRef.current) {
+                    return;
+                }
                 // set new position
                 setBirdiePosition(({ x, y }) => {
                     if (x === destination.x && y === destination.y) {
                         clearInterval(timer!);
                         if (destination.x === CourtDimensions.width/2) {
-                            console.log('net hit');
                             // 50/50 chance
                             const willLandRight = !!Math.round(Math.random());
                             // land from 25-125 pixels away
@@ -680,29 +743,37 @@ export const Shuttlecock = () => {
 
     // safety net: a rally with no hit and no new destination for this long is stuck
     useEffect(() => {
-        if (gameState.stage !== 'rally') {
+        if (gameState.stage !== 'rally' || gameState.paused) {
             return;
         }
         const timer = setTimeout(() => playLet(`rally stuck for ${RallyTimeout}ms`), RallyTimeout);
         return () => clearTimeout(timer);
-    }, [gameState.stage, birdieDestination, gameState.hits]);
+    }, [gameState.stage, birdieDestination, gameState.hits, gameState.paused]);
 
       useEffect(() => {
+        // pause when the page goes to the background (another tab, another window)
+        const visibilityHandler = () => {
+          if (document.hidden) {
+            pauseGame();
+          }
+        };
         window.addEventListener('keydown', keyDownHandler);
         window.addEventListener('keyup', keyUpHandler);
         window.addEventListener('mousemove', mouseHandler);
-        window.addEventListener('mousedown', clickHandler);
+        window.addEventListener('blur', pauseGame);
+        document.addEventListener('visibilitychange', visibilityHandler);
 
         return () => {
           window.removeEventListener('keydown', keyDownHandler);
           window.removeEventListener('keyup', keyUpHandler);
           window.removeEventListener('mousemove', mouseHandler);
-          window.removeEventListener('mousedown', (clickHandler));
+          window.removeEventListener('blur', pauseGame);
+          document.removeEventListener('visibilitychange', visibilityHandler);
         };
       }, []);
 
     return (
-        <div id="game-container" style={{height: CourtDimensions.height + CourtDimensions.spaceToWall*2 + (CourtDimensions.lineWidth/2), width: CourtDimensions.width + CourtDimensions.spaceToWall*2 + (CourtDimensions.lineWidth/2), border: "solid", borderWidth: CourtDimensions.lineWidth, borderColor: "#000", backgroundColor: FloorColor}}>
+        <div id="game-container" onMouseDown={clickHandler} style={{height: CourtDimensions.height + CourtDimensions.spaceToWall*2 + (CourtDimensions.lineWidth/2), width: CourtDimensions.width + CourtDimensions.spaceToWall*2 + (CourtDimensions.lineWidth/2), border: "solid", borderWidth: CourtDimensions.lineWidth, borderColor: "#000", backgroundColor: FloorColor}}>
             <div id="court" ref={courtRef} style={{...CourtDimensions, border: "solid", borderWidth: CourtDimensions.lineWidth, borderColor: "#FFF", position: "relative", top: (CourtDimensions.spaceToWall) - (CourtDimensions.lineWidth/2), left: (CourtDimensions.spaceToWall) - (CourtDimensions.lineWidth/2), cursor: "none"}}>
                 <Avatar x={playerPosition.x} y={playerPosition.y} />
                 <Opponent x={opponentPosition.x} y={opponentPosition.y} message={opponentMessage} />
@@ -725,6 +796,18 @@ export const Shuttlecock = () => {
                         <div style={{display: "table-cell", verticalAlign: "middle", textAlign: "center"}}>
                             <div style={{fontFamily: "var(--font-bebas-neue), cursive", fontSize: CourtDimensions.height/6, textShadow: `2px 2px 2px black`}}>
                                 {gameMessage}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {gameState.paused && (
+                    <div style={{width: CourtDimensions.width + CourtDimensions.spaceToWall*2 + CourtDimensions.lineWidth/2, height: CourtDimensions.height/4, position: "absolute", top: CourtDimensions.height*3/8, left: -CourtDimensions.spaceToWall-CourtDimensions.lineWidth/2, backgroundColor: "rgba(10, 10, 10, 0.5)", display: "table", zIndex: 3}} >
+                        <div style={{display: "table-cell", verticalAlign: "middle", textAlign: "center"}}>
+                            <div style={{fontFamily: "var(--font-bebas-neue), cursive", fontSize: CourtDimensions.height/6, textShadow: `2px 2px 2px black`}}>
+                                Paused
+                            </div>
+                            <div style={{fontFamily: "var(--font-vt323), monospace", fontSize: 24}}>
+                                Click the court to continue
                             </div>
                         </div>
                     </div>

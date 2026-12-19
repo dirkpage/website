@@ -7,7 +7,7 @@ function Crosshair({x, y}: {x: number, y: number}) {
     const [rotation, setRotation] = useState(0);
     useEffect(() => {
         const timer = setInterval(() => {
-            setRotation((rot) => rot+2 % 360);
+            setRotation((rot) => (rot + 2) % 360);
         }, 50);
         return () => clearInterval(timer);
     }, []);
