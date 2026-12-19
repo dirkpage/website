@@ -10,8 +10,6 @@ const NOT_FOUND_PATH = "/does-not-exist/";
 // Pages not yet rebuilt in the new style. Checks skip them and report it.
 const knownPending = {
   "/badminton/": "Task 9 (badminton page swap)",
-  "/does-not-exist/": "Task 7 (404 page)",
-  "/resume/": "Task 7 (resume on phones)",
 };
 
 const WIDTHS = [320, 360, 768, 1280];
@@ -180,7 +178,9 @@ export const checks = {
   },
 
   async checkToggleKeyboard(browser, base) {
-    const page = await openPage(browser, base + "/");
+    // Own context: flipping the switch saves a theme, which must not leak.
+    const context = await browser.createBrowserContext();
+    const page = await openPage(browser, base + "/", { context });
     try {
       let focused = false;
       for (let i = 0; i < 15 && !focused; i++) {
@@ -194,7 +194,7 @@ export const checks = {
       await page.keyboard.press("Space");
       if ((await themeOf(page)) === before) throw new Error("Space did not flip the theme");
     } finally {
-      await page.close();
+      await context.close();
     }
   },
 
@@ -269,6 +269,41 @@ export const checks = {
     } finally {
       await wide.close();
       await narrow.close();
+    }
+  },
+
+  // On phones, each role's dates fit on one line instead of squeezing beside
+  // the title. (Print and desktop are covered by compare-screens.)
+  async checkResumePhone(browser, base) {
+    const page = await openPage(browser, base + "/resume/", { width: 360 });
+    try {
+      const wrapped = await page.evaluate(() =>
+        [...document.querySelectorAll("h3 .dates")]
+          .filter((el) => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).lineHeight) * 1.5)
+          .map((el) => el.textContent),
+      );
+      if (wrapped.length) throw new Error(`dates wrap at 360px: ${wrapped.join(", ")}`);
+    } finally {
+      await page.close();
+    }
+  },
+
+  async checkNotFoundPage(browser, base) {
+    const context = await browser.createBrowserContext();
+    const page = await openPage(browser, null, { scheme: "dark", context });
+    try {
+      const response = await page.goto(base + NOT_FOUND_PATH, { waitUntil: "load" });
+      expectEqual(response.status(), 404, "status");
+      const info = await page.evaluate(() => ({
+        header: !!document.querySelector("[data-site-header]"),
+        homeLink: !!document.querySelector('main a[href="/"]'),
+        theme: document.documentElement.dataset.theme ?? null,
+      }));
+      if (!info.header) throw new Error("no site header");
+      if (!info.homeLink) throw new Error("no link home in main");
+      expectEqual(info.theme, "dark", "theme with system dark");
+    } finally {
+      await context.close();
     }
   },
 

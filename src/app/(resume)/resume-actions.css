@@ -7,6 +7,16 @@
   .resume-actions .btn.primary { background: #111; color: #fff; }
 }
 
+/* Phones: screen only, so print and resume.pdf are unaffected. Role headings
+   stack the dates under the title instead of squeezing them beside it. */
+@media screen and (max-width: 640px) {
+  body { padding: 0 16px 32px; }
+  .resume-actions { flex-wrap: wrap; }
+  h1 { font-size: 20pt; }
+  h3 { flex-direction: column; }
+  h3 .dates { color: #555; }
+}
+
 @media print {
   .resume-actions { display: none; }
 }

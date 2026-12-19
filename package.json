@@ -11,7 +11,8 @@
     "resume:pdf": "node resume/build-pdf.mjs",
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "icons": "node scripts/build-icons.mjs",
-    "check:site": "node scripts/check-site.mjs"
+    "check:site": "node scripts/check-site.mjs",
+    "compare:screens": "node scripts/compare-screens.mjs"
   },
   "dependencies": {
     "marked": "^18.4.2",
