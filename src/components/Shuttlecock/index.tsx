@@ -13,7 +13,11 @@ import {
     Stage,
     ScoreToWin,
     MessageTime,
-    BirdieTooHigh
+    BirdieTooHigh,
+    LetMessage,
+    LetMargin,
+    LetMaxBirdieSize,
+    RallyTimeout
 } from "./constants";
 import Avatar from "./Avatar"
 import Opponent from "./Opponent";
@@ -35,6 +39,27 @@ function clearSpeedBezier(t: number) {
     return Math.pow(1-t, 3)*points[0].y + 3*Math.pow(1-t, 2)*t*points[1].y + 3*(1-t)*Math.pow(t, 2)*points[2].y + Math.pow(t, 3)*points[3].y
 }
 
+// moves `from` toward `to` by at most `distance` pixels along the straight line between them.
+// The direction is recomputed from where `from` is right now, so a position that has been
+// nudged off the original line still heads for `to` (and lands exactly on it) instead of
+// running away from it. Also lands on `to` if the distance is not a usable number.
+function stepToward(from: Position, to: Position, distance: number): Position {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const left = Math.sqrt(dx*dx + dy*dy);
+    if (!(left > distance)) {
+        return { x: to.x, y: to.y };
+    }
+    return { x: from.x + dx/left*distance, y: from.y + dy/left*distance };
+}
+
+// true if a position is a real number and not absurdly far from the court
+function isSanePosition({x, y}: Position) {
+    return Number.isFinite(x) && Number.isFinite(y) &&
+        x >= -LetMargin && x <= CourtDimensions.width + LetMargin &&
+        y >= -LetMargin && y <= CourtDimensions.height + LetMargin;
+}
+
 type GameState = {
     scores: {
         'player': number;
@@ -45,7 +70,7 @@ type GameState = {
         'opponent': number;
     };
     server: 'player' | 'opponent',
-    stage: 'service' | 'rally' | 'dead' | 'over'
+    stage: 'service' | 'rally' | 'dead' | 'over' | 'let'
     paused: boolean;
 }
 
@@ -121,6 +146,34 @@ export const Shuttlecock = () => {
         
     }, [opponentMessage, gameState.stage]);
 
+    // put the players and the birdie on the service positions for the current score and server
+    const placeForService = () => {
+        // even score: right service court, odd score: left
+        const side = gameState.scores[gameState.server] % 2 === 0 ? 0 : 1;
+        setPlayerPosition(ServicePositions[side].player);
+        setOpponentPosition(ServicePositions[side].opponent);
+        // set birdie position to the position of the server
+        setBirdieDestination(ServicePositions[side][gameState.server]);
+        setBirdiePosition(ServicePositions[side][gameState.server]);
+    }
+
+    // The game reached a state that can't happen (see the sanity checks below). Nobody wins the
+    // point: show the message, put everything back where it was for this point's service
+    // (same server, same score), and replay the point once the message has been shown.
+    const playLet = (reason: string) => {
+        console.warn(`${LetMessage}: ${reason}`);
+        setGameMessage(LetMessage);
+        setOpponentMessage("");
+        setGameState((state) => state.stage === 'let' ? state : ({...state, hits: {player: 0, opponent: 0}, stage: 'let'}));
+        // clear away the bad state right now, rather than leaving it on screen while the message shows
+        placeForService();
+        setBirdieSize(1);
+        setBirdieStage(Stage.Down);
+        setBirdieAngle(180);
+        setPlayerSwing(false);
+        setOpponentSwing(false);
+    }
+
     useEffect(() => {
 
         // set service up
@@ -130,24 +183,11 @@ export const Shuttlecock = () => {
             setGameMessage(`${gameState.scores.player}-${gameState.scores.opponent}`);
 
             // set up positions, based on score and server
-            if (gameState.scores[gameState.server] % 2 === 0) {
-                // even
-                setPlayerPosition(ServicePositions[0].player);
-                setOpponentPosition(ServicePositions[0].opponent);
-                // set birdie position to the position of the server
-                setBirdieDestination(ServicePositions[0][gameState.server]);
-                setBirdiePosition(ServicePositions[0][gameState.server]);
-            }
-            else {
-                // odd
-                setPlayerPosition(ServicePositions[1].player);
-                setOpponentPosition(ServicePositions[1].opponent);
-                setBirdieDestination(ServicePositions[1][gameState.server]);
-                setBirdiePosition(ServicePositions[1][gameState.server]);
-            }
+            placeForService();
         }
 
-        if (gameState.stage === 'dead') {
+        if (gameState.stage === 'dead' || gameState.stage === 'let') {
+            // after the point is over (or called a let), wait for the message, then serve
             const timer = setTimeout(() => {
                 setGameState((state) => ({...state, stage: 'service'}));
             }, MessageTime);
@@ -388,14 +428,7 @@ export const Shuttlecock = () => {
                 // move to birdie location
                 // start a setInterval that will move the opponent
 
-                const origin = { ...opponentPosition };
                 const destination = { ...birdieDestination };
-
-                // get slope
-                const m = (destination.y - origin.y) / (destination.x - origin.x);
-
-                // set angle in degrees
-                const angle = Math.atan(m);
 
                 moveTimer = setInterval(() => {
                     // ok, so move the opponent a little closer to the birdie destination
@@ -406,27 +439,17 @@ export const Shuttlecock = () => {
                         }
 
                         const displacement = OpponentProperties.displacement;
-                        
+
                         // set new position
-                        return {
-                            x: destination.x > x ? Math.min(x + displacement*Math.cos(angle), destination.x) : Math.max(x - displacement*Math.cos(angle), destination.x),
-                            y: destination.y > y ? Math.min(y + (destination.x < x ? -displacement*Math.sin(angle) : displacement*Math.sin(angle)), destination.y) : Math.max(y + (destination.x < x ? -displacement*Math.sin(angle) : displacement*Math.sin(angle)), destination.y)
-                        };
-                        
+                        return stepToward({ x, y }, destination, displacement);
+
                     });
                 }, OpponentProperties.interval);
 
             }, OpponentProperties.reactionTime);
         }
         else {
-            const origin = { ...opponentPosition };
             const destination = { x: Math.round(CourtDimensions.width*7/8), y: CourtDimensions.height/2 };
-
-            // get slope
-            const m = (destination.y - origin.y) / (destination.x - origin.x);
-
-            // set angle in degrees
-            const angle = Math.atan(m);
 
             // move the opponent to the center of the opponents side
             // start a setInterval that will move the opponent
@@ -441,10 +464,7 @@ export const Shuttlecock = () => {
                     const displacement = OpponentProperties.displacement/2;
 
                     // set new position
-                    return {
-                        x: destination.x > x ? Math.min(x + displacement*Math.cos(angle), destination.x) : Math.max(x - displacement*Math.cos(angle), destination.x),
-                        y: destination.y > y ? Math.min(y + (destination.x < x ? -displacement*Math.sin(angle) : displacement*Math.sin(angle)), destination.y) : Math.max(y + (destination.x < x ? -displacement*Math.sin(angle) : displacement*Math.sin(angle)), destination.y)
-                    };
+                    return stepToward({ x, y }, destination, displacement);
                 });
             }, OpponentProperties.interval);
             
@@ -579,7 +599,9 @@ export const Shuttlecock = () => {
             return;
         }
         // if birdie hasn't reached it's destination, then move it
-        if (birdieDestination.x !== Math.round(birdiePosition.x) || birdieDestination.y !== Math.round(birdiePosition.y)) {
+        // (compare exact positions: stepToward always lands exactly on the destination, and a birdie
+        // that stopped within half a pixel of it would otherwise never be seen to arrive)
+        if (birdieDestination.x !== birdiePosition.x || birdieDestination.y !== birdiePosition.y) {
             // determine the function of speed for the birdie (for now linear)
             
             const origin = { ...birdiePosition };
@@ -591,7 +613,9 @@ export const Shuttlecock = () => {
 
             // set angle in degrees
             const angle = Math.atan(m);
-            setBirdieAngle((destination.x > origin.x ? angle : angle+Math.PI) *180/Math.PI);
+            if (Number.isFinite(angle)) {
+                setBirdieAngle((destination.x > origin.x ? angle : angle+Math.PI) *180/Math.PI);
+            }
 
             const timer = setInterval(() => {
                 // set new position
@@ -612,25 +636,56 @@ export const Shuttlecock = () => {
                     // given origin, determine how far along it is from it's origin
                     const distanceLeft = Math.sqrt(Math.pow(destination.x - x, 2) + Math.pow(destination.y - y, 2));
                     
-                    const t = (distanceToDestination-distanceLeft)/distanceToDestination;
+                    // t is only meaningful between 0 and 1: the height and speed curves are cubic, so
+                    // outside that range they blow up (a huge birdie, or one moving at absurd speed)
+                    const t = Math.min(1, Math.max(0, (distanceToDestination-distanceLeft)/distanceToDestination));
                     // based on length along, use bezier to determine size
                     setBirdieSize(clearHeightBezier(t));
 
                     // set the birdie appearance
                     setBirdieStage(t > 0.9 ? Stage.Down : t > 0.8 ? Stage.Set : t > 0.6 ? Stage.Middle : t > 0.2 ? Stage.Rise : Stage.Up);
 
-                    const displacement = BirdieProperties.displacement*clearSpeedBezier((distanceToDestination-distanceLeft)/distanceToDestination)
+                    const displacement = BirdieProperties.displacement*clearSpeedBezier(t);
 
-                    return {
-                        x: destination.x > x ? Math.min(x + displacement*Math.cos(angle), destination.x) : Math.max(x - displacement*Math.cos(angle), destination.x),
-                        y: destination.y > y ? Math.min(y + (destination.x < x ? -displacement*Math.sin(angle) : displacement*Math.sin(angle)), destination.y) : Math.max(y + (destination.x < x ? -displacement*Math.sin(angle) : displacement*Math.sin(angle)), destination.y)
-                    }
+                    return stepToward({ x, y }, destination, displacement);
                 });
             }, BirdieProperties.interval);
             return () => clearInterval(timer);
             
         }
     }, [birdieDestination, gameState.stage]);
+
+    // safety net: if the game gets into a state that can't happen, call a let and replay the point
+    // instead of letting the birdie (or a player) fly off and break the page
+    useEffect(() => {
+        if (gameState.stage !== 'rally' && gameState.stage !== 'service') {
+            return;
+        }
+        if (!isSanePosition(birdiePosition)) {
+            playLet(`birdie position ${birdiePosition.x},${birdiePosition.y} is not on the court`);
+        }
+        else if (!isSanePosition(birdieDestination)) {
+            playLet(`birdie destination ${birdieDestination.x},${birdieDestination.y} is not on the court`);
+        }
+        else if (!isSanePosition(playerPosition) || !isSanePosition(opponentPosition)) {
+            playLet('a player is not on the court');
+        }
+        else if (!Number.isFinite(birdieSize) || birdieSize < 0 || birdieSize > LetMaxBirdieSize) {
+            playLet(`birdie size ${birdieSize} is impossible`);
+        }
+        else if (!Number.isFinite(birdieAngle)) {
+            playLet('birdie angle is not a number');
+        }
+    }, [gameState.stage, birdiePosition, birdieDestination, playerPosition, opponentPosition, birdieSize, birdieAngle]);
+
+    // safety net: a rally with no hit and no new destination for this long is stuck
+    useEffect(() => {
+        if (gameState.stage !== 'rally') {
+            return;
+        }
+        const timer = setTimeout(() => playLet(`rally stuck for ${RallyTimeout}ms`), RallyTimeout);
+        return () => clearTimeout(timer);
+    }, [gameState.stage, birdieDestination, gameState.hits]);
 
       useEffect(() => {
         window.addEventListener('keydown', keyDownHandler);

@@ -31,6 +31,16 @@ export const CrosshairSize = 36;
 // size multiplier that is considered too high up to hit
 export const BirdieTooHigh = 3;
 
+// message shown when the game reaches an impossible state and the point is replayed
+export const LetMessage = "Play a let";
+// how far (in pixels) past the court edges the birdie or players may be before the point is
+// replayed as a let. Legitimate shots land at most spaceToWall past the edge, so this leaves slack.
+export const LetMargin = CourtDimensions.spaceToWall * 2;
+// largest birdie size multiplier that could ever be legitimate (the height curve peaks around 3.4)
+export const LetMaxBirdieSize = 10;
+// longest a rally may go without a hit or a new destination before it is treated as stuck (ms)
+export const RallyTimeout = 10_000;
+
 // interval between attempted swings
 export const SwingInterval = 300;
 
