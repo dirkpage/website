@@ -213,6 +213,33 @@ export const checks = {
     if (failures.length) throw new Error(failures.join("\n"));
   },
 
+  // Home page sections from the spec: hero with the name in Fraunces, the
+  // three hero cards, the work section and the games teaser.
+  async checkHomePage(browser, base) {
+    const page = await openPage(browser, base + "/");
+    try {
+      const info = await page.evaluate(() => {
+        const h1 = document.querySelector("h1");
+        return {
+          heading: h1?.textContent?.trim(),
+          headingFont: h1 ? getComputedStyle(h1).fontFamily : "",
+          hasWork: !!document.querySelector("main #work"),
+          hrefs: [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
+          hasFooter: !!document.querySelector("footer a[href^='mailto:']"),
+        };
+      });
+      expectEqual(info.heading, "Dirk Page", "h1 text");
+      if (!/fraunces/i.test(info.headingFont)) throw new Error(`h1 font is ${info.headingFont}, not Fraunces`);
+      if (!info.hasWork) throw new Error("no #work section");
+      for (const href of ["/resume/", "/games/", "https://github.com/dirkpage", "/badminton/"]) {
+        if (!info.hrefs.includes(href)) throw new Error(`no link to ${href} in main`);
+      }
+      if (!info.hasFooter) throw new Error("no footer with an email link");
+    } finally {
+      await page.close();
+    }
+  },
+
   async checkGamesPage(browser, base) {
     const { games } = await import("../src/content/games.ts");
     const wide = await openPage(browser, base + "/games/");
