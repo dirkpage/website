@@ -32,3 +32,6 @@ next-env.d.ts
 # debug
 npm-debug.log*
 .pnpm-debug.log*
+
+# originals for `pnpm photos` (may carry location data; only the web copies in public/photos/ are committed)
+/photos/
