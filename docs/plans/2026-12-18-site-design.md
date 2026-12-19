@@ -1,6 +1,6 @@
 # dirkpage.dev Site Design Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Give dirkpage.dev a personal "paper pop" look with a light/dark switch, a fuller home page, a games section with shared game chrome, a custom favicon and phone-friendly pages, styled with Tailwind CSS v4.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16.5.3 App Router (static export), React 19.3, TypeScript 5.9, Tailwind CSS v4 with `@tailwindcss/turbopack`, `next/font/google`, Node's built-in test runner for unit tests, Puppeteer (already a dev dependency) for site checks.
 
-**Spec:** `docs/superpowers/specs/2026-12-18-site-design-design.md`. Read it before starting any task. It holds the colour table, type roles, page structure and the reasons behind them.
+**Spec:** `docs/specs/2026-12-18-site-design-design.md`. Read it before starting any task. It holds the colour table, type roles, page structure and the reasons behind them.
 
 ## Global Constraints
 
@@ -364,7 +364,7 @@ type Home = {
 **Interfaces:**
 - Consumes: `GameFrame`, `KeyHint`.
 
-- [ ] **Step 1: Gate.** Run `git fetch origin && git log --oneline main..claude/badminton-polish-afad65` and `git merge-base --is-ancestor claude/badminton-polish-afad65 main && echo merged`.
+- [ ] **Step 1: Gate.** Run `git fetch origin && git log --oneline main..<badminton-polish branch>` and `git merge-base --is-ancestor <badminton-polish branch> main && echo merged`.
   - Proceed only if the branch has commits and prints `merged`.
   - Otherwise stop: report the state to Dirk and wait. Do not edit these files while the game session may be editing them.
   - Once it has merged: `git rebase main`, resolve any conflicts, rerun `pnpm build && pnpm check:site`, and rebuild `base-out` from the new `main` (Task 7 Step 1).

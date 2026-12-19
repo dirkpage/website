@@ -1,7 +1,6 @@
 # dirkpage.dev site design
 
 Date: 2026-12-18
-Branch: `claude/site-design-cbf73a`
 
 ## Intent
 
@@ -188,7 +187,7 @@ The badminton page (`src/app/(site)/badminton/page.tsx` and `badminton.module.cs
 
 With the fix in place the frame uses normal layout: the header, title row and key hints may make the page scroll vertically, and the play area scrolls sideways on narrow windows, without breaking aim.
 
-Sequencing: preflight is global, so it reaches the badminton page the moment Tailwind lands. The page swap therefore belongs to this work and must ship in the same merge as Tailwind. This work builds the tokens, Tailwind setup, header, theme switch, home page, games page and `GameFrame` first, without touching the badminton files. The swap is the last step: rebase onto `main` after the badminton-polish branch (`claude/badminton-polish-afad65`) has merged, then make the five changes above (the page file, its CSS module, and the one aiming line in `src/components/Shuttlecock/index.tsx`). The earlier badminton-let work is already on `main`. If the polish branch has not merged by then (including if it is still empty), stop and ask Dirk rather than editing the same files in parallel. A hand-over note in the shared notes folder tells the game session about this.
+Sequencing: preflight is global, so it reaches the badminton page the moment Tailwind lands. The page swap therefore belongs to this work and must ship in the same merge as Tailwind. This work builds the tokens, Tailwind setup, header, theme switch, home page, games page and `GameFrame` first, without touching the badminton files. The swap is the last step: rebase onto `main` after the badminton-polish branch has merged, then make the five changes above (the page file, its CSS module, and the one aiming line in `src/components/Shuttlecock/index.tsx`). The earlier badminton-let work is already on `main`. If the polish branch has not merged by then (including if it is still empty), stop and ask Dirk rather than editing the same files in parallel. A hand-over note in the shared notes folder tells the game session about this.
 
 ## Approaches considered
 
