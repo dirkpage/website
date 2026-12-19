@@ -164,6 +164,12 @@ export const checks = {
       const page = await openPage(browser, base + "/", { context });
       await page.evaluate(() => localStorage.setItem("theme", "dark"));
       await page.reload({ waitUntil: "load" });
+      // Client-side navigation within the site.
+      await page.click('[data-site-header] a[href="/games/"]');
+      await page.waitForFunction(() => location.pathname === "/games/");
+      expectEqual(await themeOf(page), "dark", "on /games/ after client navigation");
+      await page.goBack({ waitUntil: "load" });
+      await page.waitForFunction(() => location.pathname === "/");
       // Full load into the resume's root layout, then back.
       await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click('[data-site-header] a[href="/resume/"]')]);
       await page.goBack({ waitUntil: "load" });
@@ -205,6 +211,38 @@ export const checks = {
       await page.close();
     }
     if (failures.length) throw new Error(failures.join("\n"));
+  },
+
+  async checkGamesPage(browser, base) {
+    const { games } = await import("../src/content/games.ts");
+    const wide = await openPage(browser, base + "/games/");
+    const narrow = await openPage(browser, base + "/games/", { width: 360 });
+    try {
+      const info = await wide.evaluate(() => {
+        const h1 = document.querySelector("h1");
+        const note = document.querySelector("[data-desktop-only-note]");
+        return {
+          heading: h1?.textContent?.trim(),
+          headingFont: h1 ? getComputedStyle(h1).fontFamily : "",
+          hrefs: [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
+          noteVisible: !!note && note.getClientRects().length > 0,
+        };
+      });
+      expectEqual(info.heading, "Games", "h1 text");
+      if (!/pixelify/i.test(info.headingFont)) throw new Error(`h1 font is ${info.headingFont}, not Pixelify`);
+      for (const game of games) {
+        if (!info.hrefs.includes(game.href)) throw new Error(`no link to ${game.href}`);
+      }
+      if (info.noteVisible) throw new Error("desktop-only note is visible at 1280px");
+      const narrowNote = await narrow.evaluate(() => {
+        const note = document.querySelector("[data-desktop-only-note]");
+        return !!note && note.getClientRects().length > 0;
+      });
+      if (!narrowNote) throw new Error("desktop-only note is hidden at 360px");
+    } finally {
+      await wide.close();
+      await narrow.close();
+    }
   },
 
   async checkIcons(browser, base) {
