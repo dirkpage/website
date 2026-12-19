@@ -8,7 +8,7 @@ import { join } from "node:path";
 import puppeteer from "puppeteer";
 import { startServer } from "./lib/serve-out.mjs";
 
-export const PAGES = ["/", "/games/", "/projects/", "/badminton/", "/resume/", "/does-not-exist/"];
+export const PAGES = ["/", "/projects/", "/badminton/", "/resume/", "/does-not-exist/"];
 const NOT_FOUND_PATH = "/does-not-exist/";
 
 // Pages not yet rebuilt in the new style. Checks skip them and report it.
@@ -83,13 +83,13 @@ export const checks = {
     if (failures.length) throw new Error(failures.join("\n"));
   },
 
-  // Every link and button in the header sits on one row at 360px.
+  // Every link and button in the header sits on one row at 320 and 360px.
   async checkHeaderOneRow(browser, base) {
     const paths = await pagesFor("checkHeaderOneRow", browser, base);
     const failures = [];
     let checked = 0;
-    for (const path of paths) {
-      const page = await openPage(browser, base + path, { width: 360 });
+    for (const path of paths) for (const width of [320, 360]) {
+      const page = await openPage(browser, base + path, { width });
       const centres = await page.evaluate(() => {
         const header = document.querySelector("[data-site-header]");
         if (!header) return null;
@@ -104,7 +104,7 @@ export const checks = {
       if (path === "/" && centres === null) failures.push("/ has no [data-site-header]");
       if (!centres) continue;
       checked++;
-      if (Math.max(...centres) - Math.min(...centres) > 4) failures.push(`${path}: header items are on more than one row`);
+      if (Math.max(...centres) - Math.min(...centres) > 4) failures.push(`${path} at ${width}px: header items are on more than one row`);
     }
     if (!checked) failures.push("no page has a [data-site-header]");
     if (failures.length) throw new Error(failures.join("\n"));
@@ -165,9 +165,9 @@ export const checks = {
       await page.evaluate(() => localStorage.setItem("theme", "dark"));
       await page.reload({ waitUntil: "load" });
       // Client-side navigation within the site.
-      await page.click('[data-site-header] a[href="/games/"]');
-      await page.waitForFunction(() => location.pathname === "/games/");
-      expectEqual(await themeOf(page), "dark", "on /games/ after client navigation");
+      await page.click('[data-site-header] a[href="/projects/"]');
+      await page.waitForFunction(() => location.pathname === "/projects/");
+      expectEqual(await themeOf(page), "dark", "on /projects/ after client navigation");
       await page.goBack({ waitUntil: "load" });
       await page.waitForFunction(() => location.pathname === "/");
       // Full load into the resume's root layout, then back.
@@ -217,6 +217,59 @@ export const checks = {
 
   // Home page sections from the spec: hero with the name in Fraunces, the
   // three hero cards, the work section and the games teaser.
+  // Every header link goes to a page of its own: About, Projects, Resume.
+  async checkHeaderNav(browser, base) {
+    const expected = { "/": null, "/projects/": "Projects", "/badminton/": "Projects", [NOT_FOUND_PATH]: null };
+    const failures = [];
+    for (const [path, current] of Object.entries(expected)) {
+      const page = await openPage(browser, base + path);
+      const info = await page.evaluate(() => {
+        const links = [...document.querySelectorAll("[data-site-header] nav a")];
+        return {
+          labels: links.map((a) => a.textContent.trim()),
+          // The menu links; a game page's back link may point into a section.
+          hashLinks: links.map((a) => a.getAttribute("href")).filter((h) => h.includes("#")),
+          current: links.filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent.trim()),
+        };
+      });
+      if (info.labels.join(",") !== "About,Projects,Resume") failures.push(`${path}: nav is ${info.labels.join(", ")}`);
+      if (info.hashLinks.length) failures.push(`${path}: menu links to ${info.hashLinks.join(", ")}`);
+      if (info.current.join(",") !== (current ?? "")) failures.push(`${path}: current is "${info.current.join(",")}", expected "${current ?? ""}"`);
+      await page.close();
+    }
+    if (failures.length) throw new Error(failures.join("\n"));
+  },
+
+  // The old /games/ address sends visitors to /projects/#games, without
+  // trapping the Back button, and still works with JavaScript off.
+  async checkGamesRedirect(browser, base) {
+    const page = await openPage(browser, base + "/");
+    try {
+      await page.goto(base + "/games/", { waitUntil: "load" });
+      await page.waitForFunction(() => location.pathname === "/projects/", { timeout: 5000 });
+      expectEqual(await page.evaluate(() => location.hash), "#games", "hash after redirect");
+      await page.goBack({ waitUntil: "load" });
+      expectEqual(await page.evaluate(() => location.pathname), "/", "Back after the redirect");
+    } finally {
+      await page.close();
+    }
+    const noJs = await browser.newPage();
+    try {
+      await noJs.setJavaScriptEnabled(false);
+      await noJs.goto(base + "/games/", { waitUntil: "load" });
+      const info = await noJs.evaluate(() => ({
+        refresh: document.querySelector('head meta[http-equiv="refresh"]')?.getAttribute("content") ?? "",
+        robots: document.querySelector('meta[name="robots"]')?.getAttribute("content") ?? "",
+        link: [...document.querySelectorAll("main a")].some((a) => a.getAttribute("href") === "/projects/#games" && a.getClientRects().length > 0),
+      }));
+      if (!/url=\/projects\/#games/i.test(info.refresh)) throw new Error(`no refresh to /projects/#games in <head> (got "${info.refresh}")`);
+      if (!/noindex/.test(info.robots)) throw new Error(`robots meta is "${info.robots}"`);
+      if (!info.link) throw new Error("no visible link to /projects/#games");
+    } finally {
+      await noJs.close();
+    }
+  },
+
   async checkHomePage(browser, base) {
     const page = await openPage(browser, base + "/");
     try {
@@ -303,37 +356,6 @@ export const checks = {
     }
   },
 
-  async checkGamesPage(browser, base) {
-    const { games } = await import("../src/content/projects.ts");
-    const wide = await openPage(browser, base + "/games/");
-    const narrow = await openPage(browser, base + "/games/", { width: 360 });
-    try {
-      const info = await wide.evaluate(() => {
-        const h1 = document.querySelector("h1");
-        const note = document.querySelector("[data-desktop-only-note]");
-        return {
-          heading: h1?.textContent?.trim(),
-          headingFont: h1 ? getComputedStyle(h1).fontFamily : "",
-          hrefs: [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
-          noteVisible: !!note && note.getClientRects().length > 0,
-        };
-      });
-      expectEqual(info.heading, "Games", "h1 text");
-      if (!/pixelify/i.test(info.headingFont)) throw new Error(`h1 font is ${info.headingFont}, not Pixelify`);
-      for (const game of games) {
-        if (!info.hrefs.includes(game.href)) throw new Error(`no link to ${game.href}`);
-      }
-      if (info.noteVisible) throw new Error("desktop-only note is visible at 1280px");
-      const narrowNote = await narrow.evaluate(() => {
-        const note = document.querySelector("[data-desktop-only-note]");
-        return !!note && note.getClientRects().length > 0;
-      });
-      if (!narrowNote) throw new Error("desktop-only note is hidden at 360px");
-    } finally {
-      await wide.close();
-      await narrow.close();
-    }
-  },
 
   // On phones, each role's dates fit on one line instead of squeezing beside
   // the title. (Print and desktop are covered by compare-screens.)
@@ -382,6 +404,7 @@ export const checks = {
           court: !!document.querySelector("[data-play-area] #game-container"),
           controls: document.querySelector('[aria-label="Controls"]')?.textContent ?? "",
           note: document.querySelector("[data-desktop-only-note]")?.textContent ?? "",
+          back: document.querySelector("[data-site-header] a")?.getAttribute("href"),
         };
       });
       if (!info.header) throw new Error("no site header");
@@ -389,6 +412,7 @@ export const checks = {
       if (!/pixelify/i.test(info.headingFont)) throw new Error(`h1 font is ${info.headingFont}, not Pixelify`);
       if (!info.court) throw new Error("no #game-container inside [data-play-area]");
       if (!info.controls.includes("WASD")) throw new Error("controls do not mention WASD");
+      if (info.back !== "/projects/#games") throw new Error(`back link goes to ${info.back}`);
       if (!info.note.startsWith("This game needs")) throw new Error(`the keyboard note reads "${info.note}" on a single-game page`);
     } finally {
       await page.close();
@@ -442,7 +466,7 @@ export const checks = {
   // window; it is never fixed or sticky, so on long pages it follows the content.
   async checkFooterAtBottom(browser, base) {
     const failures = [];
-    for (const path of ["/", "/games/", "/badminton/", NOT_FOUND_PATH]) {
+    for (const path of ["/", "/projects/", "/badminton/", NOT_FOUND_PATH]) {
       for (const height of [800, 2400]) {
         const page = await openPage(browser, base + path, { width: 1280, height });
         const m = await page.evaluate(() => {

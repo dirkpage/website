@@ -2,11 +2,11 @@ import Link from "next/link";
 import Mark from "./Mark";
 import ThemeToggle from "./ThemeToggle";
 
-type Section = "work" | "games" | "resume";
+type Section = "about" | "projects" | "resume";
 
 const NAV: { section: Section; label: string; href: string }[] = [
-  { section: "work", label: "Work", href: "/#work" },
-  { section: "games", label: "Games", href: "/games/" },
+  { section: "about", label: "About", href: "/about/" },
+  { section: "projects", label: "Projects", href: "/projects/" },
   // The resume has its own root layout, so following this is a full page load.
   { section: "resume", label: "Resume", href: "/resume/" },
 ];

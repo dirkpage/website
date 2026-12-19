@@ -29,7 +29,7 @@ export default function GameFrame({
 }) {
   return (
     <div className={`flex min-h-dvh flex-col ${className ?? ""}`}>
-      <SiteHeader current="games" back={{ href: "/games/", label: "games" }} wide />
+      <SiteHeader current="projects" back={{ href: "/projects/#games", label: "projects" }} wide />
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 sm:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3 pt-4">
           <h1 className="font-pixel text-3xl sm:text-4xl">{title}</h1>
