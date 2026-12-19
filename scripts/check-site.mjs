@@ -323,6 +323,36 @@ export const checks = {
 
   // Home page: hero with the plain tagline and photo card, the three cards, work,
   // the featured projects and the line about the About page.
+  // Game and mod tiles that sit side by side are the same size.
+  async checkProjectTilesMatch(browser, base) {
+    const failures = [];
+    let rows = 0;
+    for (const path of ["/", "/projects/"]) {
+      for (const width of [1280, 768]) {
+        const page = await openPage(browser, base + path, { width });
+        const boxes = await page.evaluate(() =>
+          [...document.querySelectorAll("main [data-game], main [data-mod]")].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { top: Math.round(r.top + scrollY), width: r.width, height: r.height, name: el.textContent.trim().slice(0, 20) };
+          }),
+        );
+        await page.close();
+        const byTop = Map.groupBy(boxes, (b) => b.top);
+        for (const row of byTop.values()) {
+          if (row.length < 2) continue;
+          rows++;
+          for (const key of ["height", "width"]) {
+            const values = row.map((b) => b[key]);
+            if (Math.max(...values) - Math.min(...values) > 1)
+              failures.push(`${path} at ${width}px: tile ${key}s differ (${row.map((b) => `${b.name} ${Math.round(b[key])}`).join(", ")})`);
+          }
+        }
+      }
+    }
+    if (!rows) failures.push("no row with two or more tiles to compare");
+    if (failures.length) throw new Error(failures.join("\n"));
+  },
+
   async checkHomePage(browser, base) {
     const { projects, featuredProjects } = await import("../src/content/projects.ts");
     const { about, interestsSentence } = await import("../src/content/about.ts");

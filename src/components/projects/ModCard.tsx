@@ -1,7 +1,7 @@
 import ExternalMark from "@/components/site/ExternalMark";
 import type { ModProject } from "@/content/projects";
 
-const CARD = "block rounded-md border-[1.5px] border-ink bg-card px-4 py-3 shadow-pop";
+const CARD = "block h-full rounded-md border-[1.5px] border-ink bg-card px-4 py-3 shadow-pop";
 const MOVE =
   "motion-safe:transition-[translate,box-shadow] motion-safe:hover:-translate-x-px motion-safe:hover:-translate-y-px motion-safe:hover:shadow-[4px_4px_0_var(--ink)] motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 motion-safe:active:shadow-[1px_1px_0_var(--ink)]";
 const TAG = "rounded border-[1.5px] border-ink-muted px-1.5 py-0.5 font-mono text-xs text-ink-muted";
