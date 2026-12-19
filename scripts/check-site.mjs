@@ -320,6 +320,7 @@ export const checks = {
           headingFont: h1 ? getComputedStyle(h1).fontFamily : "",
           court: !!document.querySelector("[data-play-area] #game-container"),
           controls: document.querySelector('[aria-label="Controls"]')?.textContent ?? "",
+          note: document.querySelector("[data-desktop-only-note]")?.textContent ?? "",
         };
       });
       if (!info.header) throw new Error("no site header");
@@ -327,6 +328,7 @@ export const checks = {
       if (!/pixelify/i.test(info.headingFont)) throw new Error(`h1 font is ${info.headingFont}, not Pixelify`);
       if (!info.court) throw new Error("no #game-container inside [data-play-area]");
       if (!info.controls.includes("WASD")) throw new Error("controls do not mention WASD");
+      if (!info.note.startsWith("This game needs")) throw new Error(`the keyboard note reads "${info.note}" on a single-game page`);
     } finally {
       await page.close();
     }

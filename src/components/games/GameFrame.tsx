@@ -36,7 +36,7 @@ export default function GameFrame({
           {hud && <div className="rounded-md border-[1.5px] border-ink bg-card px-3 py-1 font-mono text-sm shadow-pop">{hud}</div>}
         </div>
         <div className="mt-4 max-w-md">
-          <DesktopOnlyNote />
+          <DesktopOnlyNote single />
         </div>
         {/* Sprites draw up to about 80px past the court's edges, as they do on
             main. From 2xl (1536px) the court fits with room around it, so
