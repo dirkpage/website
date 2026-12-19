@@ -3,7 +3,7 @@ import CartridgeCard from "@/components/games/CartridgeCard";
 import PopCard from "@/components/site/PopCard";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
-import { games } from "@/content/games";
+import { games } from "@/content/projects";
 import { home } from "@/content/home";
 
 const LINK = "underline decoration-accent decoration-2 underline-offset-4 hover:decoration-ink";

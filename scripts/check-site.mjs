@@ -243,7 +243,7 @@ export const checks = {
   },
 
   async checkGamesPage(browser, base) {
-    const { games } = await import("../src/content/games.ts");
+    const { games } = await import("../src/content/projects.ts");
     const wide = await openPage(browser, base + "/games/");
     const narrow = await openPage(browser, base + "/games/", { width: 360 });
     try {

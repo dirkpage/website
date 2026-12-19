@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { Game } from "@/content/games";
+import type { Band, GameProject } from "@/content/projects";
 
-const BANDS: Record<Game["band"], string> = {
+const BANDS: Record<Band, string> = {
   accent: "bg-accent",
   highlight: "bg-highlight",
   "accent-alt": "bg-accent-alt",
@@ -9,7 +9,7 @@ const BANDS: Record<Game["band"], string> = {
 
 // A game as a cartridge: a coloured label band over a card body. The
 // placeholder version marks where the next game will go and is not a link.
-export default function CartridgeCard(props: { game: Game } | { placeholder: true }) {
+export default function CartridgeCard(props: { game: GameProject } | { placeholder: true }) {
   if ("placeholder" in props) {
     return (
       <div className="border-2 border-dashed border-hairline text-ink-muted">

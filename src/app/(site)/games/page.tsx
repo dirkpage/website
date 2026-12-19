@@ -3,7 +3,7 @@ import CartridgeCard from "@/components/games/CartridgeCard";
 import DesktopOnlyNote from "@/components/games/DesktopOnlyNote";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
-import { games } from "@/content/games";
+import { games } from "@/content/projects";
 
 export const metadata: Metadata = {
   title: "Games",
