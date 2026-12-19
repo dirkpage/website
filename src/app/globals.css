@@ -63,3 +63,8 @@
     all: revert-layer;
   }
 }
+
+/* The theme switch needs JavaScript; without it (no data-theme) hide it. */
+html:not([data-theme]) [data-theme-toggle] {
+  display: none;
+}
