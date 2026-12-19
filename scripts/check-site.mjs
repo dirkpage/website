@@ -1,6 +1,10 @@
 // Browser checks on the built site. Run `pnpm build` first, then
 // `pnpm check:site` (all checks) or `pnpm check:site --only <checkName>`.
-// Options: --out <dir> (default out). Exits non-zero if any check fails.
+// Options: --out <dir> (default out); --screenshots <dir> also saves a
+// full-page screenshot of every page at 360, 768 and 1280px in both themes.
+// Exits non-zero if any check fails.
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import puppeteer from "puppeteer";
 import { startServer } from "./lib/serve-out.mjs";
 
@@ -389,6 +393,23 @@ export const checks = {
   },
 };
 
+async function saveScreenshots(browser, base, dir) {
+  await mkdir(dir, { recursive: true });
+  for (const path of PAGES) {
+    const slug = path === "/" ? "home" : path.replaceAll("/", "");
+    for (const width of [360, 768, 1280]) {
+      for (const scheme of SCHEMES) {
+        const page = await openPage(browser, null, { width, scheme });
+        await page.goto(base + path, { waitUntil: "networkidle0" });
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: join(dir, `${slug}-${width}-${scheme}.png`), fullPage: true });
+        await page.close();
+      }
+    }
+  }
+  console.log(`Screenshots saved to ${dir}`);
+}
+
 async function main() {
   const only = arg("--only");
   const names = only ? [only] : Object.keys(checks);
@@ -407,6 +428,8 @@ async function main() {
         console.log(`FAIL ${name}\n  ${String(error.message).replaceAll("\n", "\n  ")}`);
       }
     }
+    const screenshots = arg("--screenshots");
+    if (screenshots) await saveScreenshots(browser, server.url, screenshots);
   } finally {
     await browser.close();
     await server.close();
