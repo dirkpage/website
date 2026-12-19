@@ -26,9 +26,6 @@ export default function GamesPage() {
               <CartridgeCard game={game} />
             </li>
           ))}
-          <li>
-            <CartridgeCard placeholder />
-          </li>
         </ul>
       </main>
       <SiteFooter />

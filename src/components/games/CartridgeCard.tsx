@@ -7,19 +7,8 @@ const BANDS: Record<Band, string> = {
   "accent-alt": "bg-accent-alt",
 };
 
-// A game as a cartridge: a coloured label band over a card body. The
-// placeholder version marks where the next game will go and is not a link.
-export default function CartridgeCard(props: { game: GameProject } | { placeholder: true }) {
-  if ("placeholder" in props) {
-    return (
-      <div className="border-2 border-dashed border-hairline text-ink-muted">
-        <div className="flex h-20 items-center justify-center font-pixel text-xl tracking-wider">SOON</div>
-        <div className="px-3 py-2 font-mono text-xs">next game</div>
-      </div>
-    );
-  }
-
-  const { game } = props;
+// A game as a cartridge: a coloured label band over a card body.
+export default function CartridgeCard({ game }: { game: GameProject }) {
   return (
     <Link
       href={game.href}

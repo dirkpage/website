@@ -8,7 +8,7 @@ import { join } from "node:path";
 import puppeteer from "puppeteer";
 import { startServer } from "./lib/serve-out.mjs";
 
-export const PAGES = ["/", "/games/", "/badminton/", "/resume/", "/does-not-exist/"];
+export const PAGES = ["/", "/games/", "/projects/", "/badminton/", "/resume/", "/does-not-exist/"];
 const NOT_FOUND_PATH = "/does-not-exist/";
 
 // Pages not yet rebuilt in the new style. Checks skip them and report it.
@@ -239,6 +239,67 @@ export const checks = {
       if (!info.hasFooter) throw new Error("no footer with an email link");
     } finally {
       await page.close();
+    }
+  },
+
+  // The projects page: one section per kind with entries, games then mods,
+  // the in-progress Starfield mod not linked, and hash links that land with
+  // the section heading in view below the header.
+  async checkProjectsPage(browser, base) {
+    const { games } = await import("../src/content/projects.ts");
+    const wide = await openPage(browser, base + "/projects/");
+    const narrow = await openPage(browser, base + "/projects/", { width: 360 });
+    try {
+      const info = await wide.evaluate(() => {
+        const h1 = document.querySelector("h1");
+        const sections = [...document.querySelectorAll("main section[id]")].map((s) => s.id);
+        const gamesSection = document.querySelector("main section#games");
+        const mods = document.querySelector("main section#mods");
+        const note = document.querySelector("[data-desktop-only-note]");
+        return {
+          heading: h1?.textContent?.trim(),
+          sections,
+          gameHrefs: gamesSection ? [...gamesSection.querySelectorAll("a")].map((a) => a.getAttribute("href")) : [],
+          modsText: mods?.textContent ?? "",
+          starfieldLinked: !!mods && [...mods.querySelectorAll("[data-mod]")].some((card) => /starfield/i.test(card.textContent) && (card.matches("a") || card.querySelector("a"))),
+          hasSoon: [...document.querySelectorAll("main *")].some((el) => el.children.length === 0 && /^\s*soon\s*$/i.test(el.textContent)),
+          noteVisible: !!note && note.getClientRects().length > 0,
+        };
+      });
+      expectEqual(info.heading, "Projects", "h1 text");
+      expectEqual(info.sections.join(","), "games,mods", "sections in order");
+      for (const game of games) {
+        if (!info.gameHrefs.includes(game.href)) throw new Error(`#games has no link to ${game.href}`);
+      }
+      if (!/Starfield mod/.test(info.modsText) || !/in progress/i.test(info.modsText)) throw new Error("#mods lacks the in-progress Starfield mod");
+      if (info.starfieldLinked) throw new Error("the in-progress Starfield mod card is a link");
+      if (info.hasSoon) throw new Error('the page still has a "soon" placeholder');
+      if (info.noteVisible) throw new Error("desktop-only note is visible at 1280px");
+      const narrowNote = await narrow.evaluate(() => {
+        const note = document.querySelector("[data-desktop-only-note]");
+        return !!note && note.getClientRects().length > 0;
+      });
+      if (!narrowNote) throw new Error("desktop-only note is hidden at 360px");
+    } finally {
+      await wide.close();
+      await narrow.close();
+    }
+    for (const id of ["games", "mods"]) {
+      // Arrive from another page, as a visitor following a link would.
+      const page = await openPage(browser, base + "/", { width: 1280, height: 700 });
+      try {
+        await page.goto(`${base}/projects/#${id}`, { waitUntil: "networkidle0" });
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const m = await page.evaluate((id) => {
+          const heading = document.querySelector(`section#${id} h2`);
+          const header = document.querySelector("[data-site-header]");
+          return { top: heading?.getBoundingClientRect().top ?? -1, bottom: heading?.getBoundingClientRect().bottom ?? -1, headerBottom: header.getBoundingClientRect().bottom, scrollY: window.scrollY, innerHeight: window.innerHeight };
+        }, id);
+        if (m.top < 0 || m.bottom > m.innerHeight) throw new Error(`/projects/#${id}: section heading is not in view (top ${m.top}px)`);
+        if (m.scrollY > 0 && m.top < m.headerBottom - m.scrollY - 1 && m.top < 8) throw new Error(`/projects/#${id}: section heading sits under the top edge`);
+      } finally {
+        await page.close();
+      }
     }
   },
 
