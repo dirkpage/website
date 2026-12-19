@@ -188,4 +188,4 @@ Folds `src/content/games.ts` into `src/content/projects.ts` and adds the empty-s
 - [ ] **Step 3:** `pnpm check:site --only checkIcons --screenshots <dir>` (it covers every path in `PAGES`, which now includes `/about/` and `/projects/`); look at `/`, `/about/` and `/projects/` at 360, 768 and 1280 in light and dark, then send them to Dirk.
 - [ ] **Step 4:** Append to the shared hand-over note (`site-design-handover.md`): `games.ts` is gone, game entries live in `projects.ts` with `featured`, and how to add a photo (`photos/`, `pnpm photos`, set it in the content file).
 - [ ] **Step 5:** Project entries have no image field yet (the design allows an optional one): add it with the first project that needs a picture, using `Photo` from Task 4. Note this in the hand-over.
-- [ ] **Step 6:** `git status` is clean apart from git-ignored files; `grep -rniE "claude|anthropic|superpowers|agentic" docs src scripts tests` finds nothing.
+- [ ] **Step 6:** `git status` is clean apart from git-ignored files; a case-insensitive search of `docs`, `src`, `scripts` and `tests` for the names of AI tools or their vendors finds nothing.
