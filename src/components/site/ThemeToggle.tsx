@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { saveTheme, type Theme } from "@/lib/theme";
+import { browserStorage, saveTheme, type Theme } from "@/lib/theme";
 
 // Watches html[data-theme], which the inline theme script sets before paint.
 function subscribe(onChange: () => void) {
@@ -22,7 +22,7 @@ export default function ThemeToggle() {
   function toggle() {
     const next: Theme = getTheme() === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    saveTheme(localStorage, next);
+    saveTheme(browserStorage(), next);
   }
 
   return (

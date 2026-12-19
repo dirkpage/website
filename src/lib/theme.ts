@@ -9,6 +9,16 @@ export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "theme";
 
+// The browser's localStorage, or undefined. With site data blocked, just
+// reading window.localStorage throws.
+export function browserStorage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function readSavedTheme(storage: Pick<Storage, "getItem"> | undefined): Theme | null {
   let value: string | null = null;
   try {

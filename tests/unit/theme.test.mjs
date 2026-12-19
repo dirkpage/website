@@ -86,3 +86,32 @@ test("init script follows live system change only without a saved choice", () =>
   saved.systemChange(true);
   assert.equal(saved.dataset.theme, "light");
 });
+
+test("browserStorage returns undefined when reading localStorage throws", async () => {
+  const { browserStorage } = await import("../../src/lib/theme.ts");
+  const had = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const fakeWindow = {};
+  Object.defineProperty(fakeWindow, "localStorage", {
+    get() {
+      throw new Error("SecurityError");
+    },
+  });
+  globalThis.window = fakeWindow;
+  try {
+    assert.equal(browserStorage(), undefined);
+  } finally {
+    if (had) Object.defineProperty(globalThis, "window", had);
+    else delete globalThis.window;
+  }
+});
+
+test("browserStorage returns window.localStorage when it is readable", async () => {
+  const { browserStorage } = await import("../../src/lib/theme.ts");
+  const storage = { getItem() {}, setItem() {} };
+  globalThis.window = { localStorage: storage };
+  try {
+    assert.equal(browserStorage(), storage);
+  } finally {
+    delete globalThis.window;
+  }
+});
