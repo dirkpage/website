@@ -1,12 +1,7 @@
 # pnpm 10 skips dependency install scripts unless listed here.
-# puppeteer: downloads Chromium for md-to-pdf (skipped in CI, which uses the runner's Chrome).
+# puppeteer: downloads Chrome for the resume PDF (skipped in CI, which uses the runner's Chrome).
 onlyBuiltDependencies:
   - puppeteer
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
-
-overrides:
-  # md-to-pdf 5.2.5 accepts puppeteer >=8 but loads it with require();
-  # puppeteer 25+ is ESM-only, so stay on the last CommonJS-compatible major.
-  puppeteer: ^24.43.1

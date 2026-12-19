@@ -2,28 +2,31 @@
   "name": "website",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "resume:pdf": "md-to-pdf resume/resume.md --config-file resume/md-to-pdf.config.js && mkdir -p public/resume && cp resume/resume.pdf public/resume/resume.pdf"
+    "resume:pdf": "node resume/build-pdf.mjs"
   },
   "dependencies": {
-    "marked": "^4.3.0",
+    "marked": "^18.4.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/marked": "^4.3.2",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
-    "md-to-pdf": "^5.2.5",
-    "typescript": "^5"
+    "puppeteer": "^26.3.0",
+    "typescript": "^5.9.3"
   },
-  "packageManager": "pnpm@10.24.0"
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "pnpm@10.34.10"
 }
