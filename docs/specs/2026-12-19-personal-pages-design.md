@@ -57,7 +57,7 @@ dirkpage.dev                         [About] [Projects] [Resume] [◐]
 
 Order, top to bottom:
 
-1. **Hero.** Name (Fraunces, as now), role line, then the tagline: **"I build web apps and backends, and make [games and mods]."** with "games and mods" in the yellow highlight. Beside the text, on `sm` and up, the **photo card**. Below `sm` the card sits above the name.
+1. **Hero.** Name (Fraunces, as now), role line, then the tagline: **"I build web apps and backends, and make games and mods."** as plain text (Dirk dropped the yellow highlight after seeing it). Beside the text, on `sm` and up, the **photo card**. Below `sm` the card sits above the name.
 2. **Personal statement.** A short paragraph (two to four sentences) Dirk writes. Until he does, the current "about" sentences from `home.ts` stand in, as real text, not a placeholder. It sits directly under the tagline, not under an "About" heading (the old home "About" section is removed: About is now a page).
 3. **Action cards** (PopCards, as now): **Resume** (accent), **Projects**, **GitHub ↗**.
 4. **Work.** Same content as today (roles, tags, "Full resume" link), but no longer a header target. Keep `id="work"` so old `/#work` links still land.
@@ -88,7 +88,7 @@ Copy for the interest sentences is Dirk's to write. Until then each interest get
 
 ### Projects page (`/projects/`)
 
-Header `current="projects"`. Heading "Projects" (Fraunces, matching About and the 404, or pixel font: builder's call, but the game cartridges keep their pixel style either way), one line under it, then sections in this order, each with an `id` for linking and its own heading:
+Header `current="projects"`. Heading "Projects" in Fraunces, matching About (Dirk's call: the pixel font belongs to the games, so only the Games section heading and the cartridges use it), one line under it, then sections in this order, each with an `id` for linking and its own heading:
 
 - **Games** (`#games`): the existing `CartridgeCard`s and the keyboard-and-mouse note (the plural "These games" wording), as on today's `/games/` page. The "soon" placeholder cartridge from `/games/` is **removed** (it is an empty placeholder, which the new rule forbids).
 - **Mods** (`#mods`): mod cards in the paper pop card style (outlined, offset shadow, as `PopCard`), each with: title, the game it is for ("Starfield") as a small mono tag, one line of text, a status, and its link. The first entry is the **Starfield mod**, status **"in progress"**, no link yet, and a one-line description marked `// draft`. When a mod has a link, the whole card links to it with "Nexus Mods ↗"; with no link, the card is not a link and shows the "in progress" tag instead. Use a working title "Starfield mod" unless Dirk gives a name.
@@ -140,7 +140,7 @@ Extend `pnpm check:site` and the unit tests (the existing tools; keep every curr
 - `/games/` lands on `/projects/#games` with JavaScript on, and has a working link and `noindex` with JavaScript off.
 - `/about/`: three interest cards; photo cards have `srcset`, `width`, `height` and non-empty `alt`; no broken images on any page.
 - Photos: a unit test runs the photo command on a fixture JPEG that carries GPS EXIF and checks the outputs have no metadata and are upright; a check that every photo named in the content files exists in `public/photos/`.
-- Home: the tagline text with "games and mods" highlighted; Resume, Projects and GitHub cards; GitHub shows ↗ and is not `target="_blank"`; the projects teaser shows the featured entries; `#work` still exists.
+- Home: the tagline text, with nothing highlighted; Resume, Projects and GitHub cards; GitHub shows ↗ and is not `target="_blank"`; the projects teaser shows the featured entries; `#work` still exists.
 - Badminton: back link goes to `/projects/#games`, header marks Projects; all existing badminton checks pass unchanged.
 - The existing page list (`PAGES`) gains `/about/` and `/projects/`, so the no-sideways-scroll, theme, footer-at-bottom and no-third-party-request checks cover them.
 - Screenshots of `/`, `/about/` and `/projects/` at 360, 768 and 1280 px in light and dark, sent to Dirk.
@@ -151,7 +151,6 @@ Extend `pnpm check:site` and the unit tests (the existing tools; keep every curr
 - Exact spacing, card sizes and type sizes within the existing style.
 - The redirect mechanism for `/games/` (within the requirements above).
 - The image library and exact WebP quality.
-- Whether the Projects heading uses Fraunces or the pixel font.
 - How featured entries are ordered on the home page when more than two are marked.
 
 ## Calls I made that Dirk should check

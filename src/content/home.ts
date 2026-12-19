@@ -5,7 +5,7 @@ import type { Photo } from "./photos";
 export type Home = {
   name: string;
   role: string;
-  intro: { before: string; highlight: string; after: string };
+  intro: string;
   // A few sentences in Dirk's own words, under the tagline.
   statement: string[];
   roles: { title: string; org: string; years: string; summary: string }[];
@@ -17,7 +17,7 @@ export type Home = {
 export const home: Home = {
   name: "Dirk Page",
   role: "Software developer in Winnipeg",
-  intro: { before: "I build web apps and backends, and make ", highlight: "games and mods", after: "." },
+  intro: "I build web apps and backends, and make games and mods.",
   // draft: Dirk to rewrite
   statement: [
     "I've spent the last five years building full-stack web apps, backend APIs and data-indexing services at startups, mostly in TypeScript, React, Node.js and NestJS.",

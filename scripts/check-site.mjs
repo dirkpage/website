@@ -321,7 +321,7 @@ export const checks = {
     if (failures.length) throw new Error(failures.join("\n"));
   },
 
-  // Home page: hero with the tagline and photo card, the three cards, work,
+  // Home page: hero with the plain tagline and photo card, the three cards, work,
   // the featured projects and the line about the About page.
   async checkHomePage(browser, base) {
     const { projects, featuredProjects } = await import("../src/content/projects.ts");
@@ -330,14 +330,14 @@ export const checks = {
     try {
       const info = await page.evaluate(() => {
         const h1 = document.querySelector("h1");
-        const mark = document.querySelector("main mark");
+        const tagline = document.querySelector("main [data-tagline]");
         const github = [...document.querySelectorAll('main a[href="https://github.com/dirkpage"]')];
         const footerGithub = document.querySelector('footer a[href="https://github.com/dirkpage"]');
         return {
           heading: h1?.textContent?.trim(),
           headingFont: h1 ? getComputedStyle(h1).fontFamily : "",
-          mark: mark?.textContent?.trim(),
-          tagline: mark?.parentElement?.textContent?.replace(/\s+/g, " ").trim(),
+          highlighted: [...document.querySelectorAll("main mark")].map((m) => m.textContent),
+          tagline: tagline?.textContent?.replace(/\s+/g, " ").trim(),
           photoCard: !!document.querySelector("main [data-photo-card]"),
           hrefs: [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
           modCardLinked: [...document.querySelectorAll("main [data-mod]")].some((card) => /starfield/i.test(card.textContent) && (card.matches("a") || card.querySelector("a"))),
@@ -352,7 +352,7 @@ export const checks = {
       });
       expectEqual(info.heading, "Dirk Page", "h1 text");
       if (!/fraunces/i.test(info.headingFont)) throw new Error(`h1 font is ${info.headingFont}, not Fraunces`);
-      expectEqual(info.mark, "games and mods", "highlighted words");
+      if (info.highlighted.length) throw new Error(`highlighted words in main: ${info.highlighted.join(", ")}`);
       expectEqual(info.tagline, "I build web apps and backends, and make games and mods.", "tagline");
       if (!info.photoCard) throw new Error("no photo card in the hero");
       const featuredHrefs = featuredProjects(projects).flatMap((p) => (p.href ? [p.href] : []));
@@ -400,9 +400,18 @@ export const checks = {
           starfieldLinked: !!mods && [...mods.querySelectorAll("[data-mod]")].some((card) => /starfield/i.test(card.textContent) && (card.matches("a") || card.querySelector("a"))),
           hasSoon: [...document.querySelectorAll("main *")].some((el) => el.children.length === 0 && /^\s*soon\s*$/i.test(el.textContent)),
           noteVisible: !!note && note.getClientRects().length > 0,
+          fonts: {
+            h1: h1 ? getComputedStyle(h1).fontFamily : "",
+            games: gamesSection?.querySelector("h2") ? getComputedStyle(gamesSection.querySelector("h2")).fontFamily : "",
+            mods: mods?.querySelector("h2") ? getComputedStyle(mods.querySelector("h2")).fontFamily : "",
+          },
         };
       });
       expectEqual(info.heading, "Projects", "h1 text");
+      // The pixel font belongs to the games, not to the page as a whole.
+      if (!/fraunces/i.test(info.fonts.h1)) throw new Error(`h1 font is ${info.fonts.h1}, not Fraunces`);
+      if (!/pixelify/i.test(info.fonts.games)) throw new Error(`Games heading font is ${info.fonts.games}, not Pixelify`);
+      if (/pixelify/i.test(info.fonts.mods)) throw new Error("Mods heading uses the pixel font");
       expectEqual(info.sections.join(","), "games,mods", "sections in order");
       for (const game of games) {
         if (!info.gameHrefs.includes(game.href)) throw new Error(`#games has no link to ${game.href}`);

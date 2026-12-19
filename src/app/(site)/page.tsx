@@ -23,10 +23,8 @@ export default function Home() {
             <div>
               <h1 className="font-display text-[clamp(2.5rem,9vw,4.5rem)] leading-none">{home.name}</h1>
               <p className="mt-3 text-ink-muted">{home.role}</p>
-              <p className="mt-5 max-w-xl text-lg">
-                {home.intro.before}
-                <mark className="bg-highlight px-1 whitespace-nowrap text-on-accent">{home.intro.highlight}</mark>
-                {home.intro.after}
+              <p data-tagline className="mt-5 max-w-xl text-lg">
+                {home.intro}
               </p>
             </div>
             <PhotoCard photo={home.photo} shadow="accent" priority />
