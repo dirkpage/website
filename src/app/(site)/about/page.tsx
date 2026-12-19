@@ -17,7 +17,7 @@ export default function AboutPage() {
       <SiteHeader current="about" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 sm:px-8">
         <section className="flex flex-col gap-8 pt-10 sm:flex-row sm:items-center sm:pt-16">
-          <PhotoCard photo={home.photo} shadow="accent-alt" priority />
+          <PhotoCard photo={about.photo ?? home.photo} shadow="accent-alt" priority />
           <div className="max-w-xl">
             <h1 className="font-display text-4xl sm:text-5xl">About me</h1>
             <div className="mt-4 space-y-3 leading-relaxed">

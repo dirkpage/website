@@ -16,9 +16,10 @@ test("the shipped About content", () => {
     ["Sailing", "Badminton", "Game development"],
   );
   assert.deepEqual(about.proudOf, []);
-  assert.equal(about.interests[2].photo?.name, "game-development");
-  // Their photos are not on disk yet, so these show colour bands.
-  assert.equal(about.interests[0].photo, undefined);
+  assert.equal(about.photo?.name, "dirk-kid");
+  assert.equal(about.interests[0].photo?.name, "sailing");
+  // No badminton photo chosen yet, so that card shows its colour band.
   assert.equal(about.interests[1].photo, undefined);
+  assert.equal(about.interests[2].photo?.name, "game-development");
   assert.ok(about.statement.length > 0);
 });

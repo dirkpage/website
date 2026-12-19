@@ -10,7 +10,7 @@ export type Home = {
   statement: string[];
   roles: { title: string; org: string; years: string; summary: string }[];
   tags: string[];
-  // Dirk's photo for the home and About pages. Unset, the frame shows the "d" mark.
+  // Dirk's photo for the home page (and About, if about.ts sets none). Unset, the frame shows the "d" mark.
   photo?: Photo;
 };
 
@@ -38,4 +38,5 @@ export const home: Home = {
     },
   ],
   tags: ["TypeScript", "React", "Next.js", "Node.js", "NestJS", "PostgreSQL"],
+  photo: { name: "headshot", alt: "Portrait of Dirk" },
 };

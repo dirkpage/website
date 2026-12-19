@@ -288,17 +288,23 @@ export const checks = {
             })),
           ),
           proudOf: [...document.querySelectorAll("main h2, main h3")].some((h) => /proud of/i.test(h.textContent)),
+          heroPhoto: (() => {
+            const img = document.querySelector("main [data-photo-card] img");
+            return img ? { alt: img.getAttribute("alt") ?? "", srcset: img.getAttribute("srcset") ?? "", width: img.getAttribute("width"), height: img.getAttribute("height") } : null;
+          })(),
           current: document.querySelector('[data-site-header] nav a[aria-current="page"]')?.textContent?.trim(),
         };
       });
       expectEqual(info.heading, "About me", "h1 text");
       expectEqual(info.names.join(","), "Sailing,Badminton,Game development", "interest cards");
-      expectEqual(info.images[0].length + info.images[1].length, 0, "images in the Sailing and Badminton cards");
-      expectEqual(info.images[2].length, 1, "images in the Game development card");
-      const img = info.images[2][0];
-      if (!img.alt.trim()) throw new Error("the game development photo has no alt text");
-      if (!img.srcset.includes("-480.webp 480w")) throw new Error(`srcset is "${img.srcset}"`);
-      if (!img.width || !img.height) throw new Error("the game development photo has no width/height");
+      expectEqual(info.images.map((imgs) => imgs.length).join(","), "1,0,1", "images in the Sailing, Badminton and Game development cards");
+      for (const img of [info.images[0][0], info.images[2][0], info.heroPhoto]) {
+        if (!img) throw new Error("the About hero photo card shows no photo");
+        if (!img.alt.trim()) throw new Error(`a photo has no alt text (${img.srcset})`);
+        if (!img.srcset.includes("-480.webp 480w")) throw new Error(`srcset is "${img.srcset}"`);
+        if (!img.width || !img.height) throw new Error(`a photo has no width/height (${img.srcset})`);
+      }
+      if (!info.heroPhoto.srcset.includes("/photos/dirk-kid-")) throw new Error(`About hero photo is ${info.heroPhoto.srcset}`);
       if (info.proudOf) throw new Error('"Proud of" shows with no entries');
       expectEqual(info.current, "About", "current header link");
     } finally {
@@ -369,6 +375,7 @@ export const checks = {
           highlighted: [...document.querySelectorAll("main mark")].map((m) => m.textContent),
           tagline: tagline?.textContent?.replace(/\s+/g, " ").trim(),
           photoCard: !!document.querySelector("main [data-photo-card]"),
+          photoSrcset: document.querySelector("main [data-photo-card] img")?.getAttribute("srcset") ?? "",
           hrefs: [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
           modCardLinked: [...document.querySelectorAll("main [data-mod]")].some((card) => /starfield/i.test(card.textContent) && (card.matches("a") || card.querySelector("a"))),
           hasModCard: [...document.querySelectorAll("main [data-mod]")].some((card) => /starfield/i.test(card.textContent)),
@@ -385,6 +392,7 @@ export const checks = {
       if (info.highlighted.length) throw new Error(`highlighted words in main: ${info.highlighted.join(", ")}`);
       expectEqual(info.tagline, "I build web apps and backends, and make games and mods.", "tagline");
       if (!info.photoCard) throw new Error("no photo card in the hero");
+      if (!info.photoSrcset.includes("/photos/headshot-")) throw new Error(`home photo card shows "${info.photoSrcset}", not the headshot`);
       const featuredHrefs = featuredProjects(projects).flatMap((p) => (p.href ? [p.href] : []));
       for (const href of ["/resume/", "/projects/", "/about/", "https://github.com/dirkpage", ...featuredHrefs]) {
         if (!info.hrefs.includes(href)) throw new Error(`no link to ${href} in main`);

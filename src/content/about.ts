@@ -13,18 +13,21 @@ export type Interest = { name: string; text: string; band: Band; photo?: Photo }
 
 export type Achievement = { year: string; text: string };
 
-export const about: { statement: string[]; interests: Interest[]; proudOf: Achievement[] } = {
+export const about: { statement: string[]; photo?: Photo; interests: Interest[]; proudOf: Achievement[] } = {
   // draft: Dirk to rewrite
   statement: [
     "I've spent the last five years building full-stack web apps, backend APIs and data-indexing services at startups, mostly in TypeScript, React, Node.js and NestJS.",
     "I like moving between frontend, backend and tooling, and I'm finishing a B.Sc. in Computer Science at the University of Manitoba.",
   ],
+  // The About page's photo card; the home page uses the headshot in home.ts.
+  photo: { name: "dirk-kid", alt: "Dirk as a kid" },
   interests: [
     {
       name: "Sailing",
       // draft: Dirk to rewrite
       text: "I sail whenever I get the chance.",
       band: "accent",
+      photo: { name: "sailing", alt: "Dirk sailing" },
     },
     {
       name: "Badminton",
@@ -37,7 +40,7 @@ export const about: { statement: string[]; interests: Interest[]; proudOf: Achie
       // draft: Dirk to rewrite
       text: "I make small games in my spare time, like the badminton game on this site.",
       band: "accent-alt",
-      photo: { name: "game-development", alt: "The badminton game on this site: two pixel-art players on an orange court." },
+      photo: { name: "game-development", alt: "The badminton game" },
     },
   ],
   proudOf: [],
