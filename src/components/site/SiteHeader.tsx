@@ -1,0 +1,44 @@
+import Link from "next/link";
+import Mark from "./Mark";
+import ThemeToggle from "./ThemeToggle";
+
+type Section = "work" | "games" | "resume";
+
+const NAV: { section: Section; label: string; href: string }[] = [
+  { section: "work", label: "Work", href: "/#work" },
+  { section: "games", label: "Games", href: "/games/" },
+  // The resume has its own root layout, so following this is a full page load.
+  { section: "resume", label: "Resume", href: "/resume/" },
+];
+
+// Header for every main-site and games page. Fits on one row at 360px: below
+// sm the "dirkpage.dev" wordmark is visually hidden (it stays the home link's
+// accessible name).
+export default function SiteHeader({ current, back }: { current?: Section; back?: { href: string; label: string } }) {
+  return (
+    <header data-site-header className="mx-auto flex w-full max-w-5xl items-center gap-3 px-5 py-4 sm:gap-4 sm:px-8">
+      {back && (
+        <Link href={back.href} className="shrink-0 font-mono text-sm text-ink-muted hover:text-ink">
+          ← {back.label}
+        </Link>
+      )}
+      <Link href="/" className="mr-auto flex shrink-0 items-center gap-2 text-sm font-medium">
+        <Mark className="size-7" />
+        <span className="max-sm:sr-only">dirkpage.dev</span>
+      </Link>
+      <nav aria-label="Main" className="flex items-center gap-3 text-sm sm:gap-5">
+        {NAV.map(({ section, label, href }) => (
+          <Link
+            key={section}
+            href={href}
+            aria-current={current === section ? "page" : undefined}
+            className="decoration-accent decoration-2 underline-offset-4 hover:underline aria-[current=page]:underline"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <ThemeToggle />
+    </header>
+  );
+}

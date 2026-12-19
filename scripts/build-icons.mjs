@@ -3,11 +3,11 @@
 // and commit the results.
 import { readFile, writeFile } from "node:fs/promises";
 import puppeteer from "puppeteer";
-import { MARK_LETTER_PATH, MARK_VIEWBOX } from "../src/components/site/mark.ts";
+import { MARK_LETTER_PATH, MARK_VIEWBOX } from "../src/components/site/mark-path.ts";
 
 const iconSvg = await readFile("src/app/icon.svg", "utf8");
 if (!iconSvg.includes(`d="${MARK_LETTER_PATH}"`)) {
-  throw new Error("src/app/icon.svg's letter path differs from MARK_LETTER_PATH in src/components/site/mark.ts");
+  throw new Error("src/app/icon.svg's letter path differs from MARK_LETTER_PATH in src/components/site/mark-path.ts");
 }
 
 // iOS masks the corners itself and shows transparency as black, so the touch

@@ -1,8 +1,11 @@
 import Link from "next/link";
+import SiteHeader from "@/components/site/SiteHeader";
 import styles from "./page.module.css";
 
 export default function Home() {
   return (
+    <>
+    <SiteHeader />
     <main className={styles.main}>
       <h1 className={styles.name}>Dirk Page</h1>
       <p className={styles.tagline}>Software Developer · Winnipeg, MB</p>
@@ -14,5 +17,6 @@ export default function Home() {
         <a href="https://github.com/dirkpage">GitHub</a>
       </nav>
     </main>
+    </>
   );
 }

@@ -1,0 +1,255 @@
+// Browser checks on the built site. Run `pnpm build` first, then
+// `pnpm check:site` (all checks) or `pnpm check:site --only <checkName>`.
+// Options: --out <dir> (default out). Exits non-zero if any check fails.
+import puppeteer from "puppeteer";
+import { startServer } from "./lib/serve-out.mjs";
+
+export const PAGES = ["/", "/games/", "/badminton/", "/resume/", "/does-not-exist/"];
+const NOT_FOUND_PATH = "/does-not-exist/";
+
+// Pages not yet rebuilt in the new style. Checks skip them and report it.
+const knownPending = {
+  "/badminton/": "Task 9 (badminton page swap)",
+  "/does-not-exist/": "Task 7 (404 page)",
+  "/resume/": "Task 7 (resume on phones)",
+};
+
+const WIDTHS = [320, 360, 768, 1280];
+const SCHEMES = ["light", "dark"];
+
+function arg(name, fallback) {
+  const i = process.argv.indexOf(name);
+  return i === -1 ? fallback : process.argv[i + 1];
+}
+
+const skipped = [];
+
+// Paths a page-by-page check should visit: drops pending pages (recording
+// them) and pages that answer 404, except the 404 page itself.
+async function pagesFor(check, browser, base, { needsHeader = false } = {}) {
+  const result = [];
+  for (const path of PAGES) {
+    if (knownPending[path]) {
+      skipped.push(`${check} ${path}: pending ${knownPending[path]}`);
+      continue;
+    }
+    const page = await browser.newPage();
+    const response = await page.goto(base + path);
+    const hasHeader = await page.$("[data-site-header]");
+    await page.close();
+    if (response.status() === 404 && path !== NOT_FOUND_PATH) continue;
+    if (needsHeader && !hasHeader) continue;
+    result.push(path);
+  }
+  return result;
+}
+
+async function openPage(browser, url, { width = 1280, height = 800, scheme, context } = {}) {
+  const page = await (context ?? browser).newPage();
+  await page.setViewport({ width, height });
+  if (scheme) await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
+  if (url) await page.goto(url, { waitUntil: "load" });
+  return page;
+}
+
+// Emulated colour-scheme changes reach matchMedia listeners on the next frame.
+async function setScheme(page, value) {
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value }]);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
+
+const themeOf = (page) => page.evaluate(() => document.documentElement.dataset.theme ?? null);
+
+function expectEqual(actual, expected, what) {
+  if (actual !== expected) throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+
+export const checks = {
+  async checkNoSidewaysScroll(browser, base) {
+    const failures = [];
+    for (const path of await pagesFor("checkNoSidewaysScroll", browser, base)) {
+      for (const width of WIDTHS) {
+        for (const scheme of SCHEMES) {
+          const page = await openPage(browser, base + path, { width, scheme });
+          const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+            scrollWidth: document.documentElement.scrollWidth,
+            innerWidth: window.innerWidth,
+          }));
+          if (scrollWidth > innerWidth) failures.push(`${path} at ${width}px ${scheme}: page is ${scrollWidth}px wide`);
+          await page.close();
+        }
+      }
+    }
+    if (failures.length) throw new Error(failures.join("\n"));
+  },
+
+  // Every link and button in the header sits on one row at 360px.
+  async checkHeaderOneRow(browser, base) {
+    const paths = await pagesFor("checkHeaderOneRow", browser, base);
+    const failures = [];
+    let checked = 0;
+    for (const path of paths) {
+      const page = await openPage(browser, base + path, { width: 360 });
+      const centres = await page.evaluate(() => {
+        const header = document.querySelector("[data-site-header]");
+        if (!header) return null;
+        return [...header.querySelectorAll("a, button")]
+          .filter((el) => el.getClientRects().length)
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return r.top + r.height / 2;
+          });
+      });
+      await page.close();
+      if (path === "/" && centres === null) failures.push("/ has no [data-site-header]");
+      if (!centres) continue;
+      checked++;
+      if (Math.max(...centres) - Math.min(...centres) > 4) failures.push(`${path}: header items are on more than one row`);
+    }
+    if (!checked) failures.push("no page has a [data-site-header]");
+    if (failures.length) throw new Error(failures.join("\n"));
+  },
+
+  async checkThemeDefaultAndSaved(browser, base) {
+    const context = await browser.createBrowserContext();
+    try {
+      const page = await openPage(browser, base + "/", { scheme: "dark", context });
+      expectEqual(await themeOf(page), "dark", "first visit with system dark");
+      await page.click("[data-theme-toggle]");
+      expectEqual(await themeOf(page), "light", "after clicking the switch");
+      await page.reload({ waitUntil: "load" });
+      expectEqual(await themeOf(page), "light", "after reload, saved choice");
+      await setScheme(page, "light");
+      await setScheme(page, "dark");
+      expectEqual(await themeOf(page), "light", "system change with a saved choice");
+      await page.evaluate(() => localStorage.clear());
+      await page.reload({ waitUntil: "load" });
+      expectEqual(await themeOf(page), "dark", "after clearing the saved choice");
+      await setScheme(page, "light");
+      expectEqual(await themeOf(page), "light", "live system change without a saved choice");
+    } finally {
+      await context.close();
+    }
+  },
+
+  // data-theme is already set when <body> starts, so the first paint is themed.
+  async checkNoFlash(browser, base) {
+    for (const { scheme, saved, expected } of [
+      { scheme: "dark", saved: null, expected: "dark" },
+      { scheme: "dark", saved: "light", expected: "light" },
+    ]) {
+      const context = await browser.createBrowserContext();
+      try {
+        const page = await openPage(browser, saved ? base + "/" : null, { scheme, context });
+        if (saved) await page.evaluate((value) => localStorage.setItem("theme", value), saved);
+        await page.evaluateOnNewDocument(() => {
+          new MutationObserver((_, observer) => {
+            if (document.body) {
+              window.__themeAtBody = document.documentElement.dataset.theme ?? null;
+              observer.disconnect();
+            }
+          }).observe(document, { childList: true, subtree: true });
+        });
+        await page.goto(base + "/", { waitUntil: "load" });
+        expectEqual(await page.evaluate(() => window.__themeAtBody), expected, `theme when <body> starts (system ${scheme}, saved ${saved})`);
+      } finally {
+        await context.close();
+      }
+    }
+  },
+
+  async checkThemeAcrossNavigation(browser, base) {
+    const context = await browser.createBrowserContext();
+    try {
+      const page = await openPage(browser, base + "/", { context });
+      await page.evaluate(() => localStorage.setItem("theme", "dark"));
+      await page.reload({ waitUntil: "load" });
+      // Full load into the resume's root layout, then back.
+      await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click('[data-site-header] a[href="/resume/"]')]);
+      await page.goBack({ waitUntil: "load" });
+      expectEqual(await themeOf(page), "dark", "back on / after visiting the resume");
+    } finally {
+      await context.close();
+    }
+  },
+
+  async checkToggleKeyboard(browser, base) {
+    const page = await openPage(browser, base + "/");
+    try {
+      let focused = false;
+      for (let i = 0; i < 15 && !focused; i++) {
+        await page.keyboard.press("Tab");
+        focused = await page.evaluate(() => document.activeElement?.matches("[data-theme-toggle]") ?? false);
+      }
+      if (!focused) throw new Error("Tab never reached the theme switch");
+      const outline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+      if (outline === "none") throw new Error("the focused theme switch has no visible outline");
+      const before = await themeOf(page);
+      await page.keyboard.press("Space");
+      if ((await themeOf(page)) === before) throw new Error("Space did not flip the theme");
+    } finally {
+      await page.close();
+    }
+  },
+
+  async checkNoThirdPartyRequests(browser, base) {
+    const host = new URL(base).host;
+    const failures = [];
+    for (const path of await pagesFor("checkNoThirdPartyRequests", browser, base)) {
+      const page = await openPage(browser, null);
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (url.protocol.startsWith("http") && url.host !== host) failures.push(`${path} requested ${request.url()}`);
+      });
+      await page.goto(base + path, { waitUntil: "networkidle0" });
+      await page.close();
+    }
+    if (failures.length) throw new Error(failures.join("\n"));
+  },
+
+  async checkIcons(browser, base) {
+    const page = await openPage(browser, base + "/");
+    try {
+      const hrefs = await page.evaluate(() =>
+        ["icon", "apple-touch-icon"].map((rel) => [...document.querySelectorAll(`link[rel="${rel}"]`)].map((l) => l.href)),
+      );
+      if (!hrefs[0].length) throw new Error('no link[rel="icon"]');
+      if (!hrefs[1].length) throw new Error('no link[rel="apple-touch-icon"]');
+      for (const href of hrefs.flat()) {
+        const response = await fetch(href);
+        if (response.status !== 200) throw new Error(`${href} answered ${response.status}`);
+      }
+    } finally {
+      await page.close();
+    }
+  },
+};
+
+async function main() {
+  const only = arg("--only");
+  const names = only ? [only] : Object.keys(checks);
+  for (const name of names) if (!checks[name]) throw new Error(`no check named ${name}`);
+
+  const server = await startServer(arg("--out", "out"));
+  const browser = await puppeteer.launch({ args: process.env.CI ? ["--no-sandbox"] : [] });
+  let failed = 0;
+  try {
+    for (const name of names) {
+      try {
+        await checks[name](browser, server.url);
+        console.log(`PASS ${name}`);
+      } catch (error) {
+        failed++;
+        console.log(`FAIL ${name}\n  ${String(error.message).replaceAll("\n", "\n  ")}`);
+      }
+    }
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+  for (const line of new Set(skipped)) console.log(`SKIP ${line}`);
+  console.log(`${names.length - failed}/${names.length} checks passed${skipped.length ? ", some pages skipped" : ""}`);
+  process.exitCode = failed ? 1 : 0;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await main();

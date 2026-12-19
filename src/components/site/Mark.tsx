@@ -1,4 +1,4 @@
-import { MARK_LETTER_PATH, MARK_VIEWBOX } from "./mark";
+import { MARK_LETTER_PATH, MARK_VIEWBOX } from "./mark-path";
 
 // The favicon mark, drawn with theme tokens so it follows light/dark mode.
 export default function Mark({ className }: { className?: string }) {
