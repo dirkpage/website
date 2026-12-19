@@ -8,7 +8,7 @@ import { join } from "node:path";
 import puppeteer from "puppeteer";
 import { startServer } from "./lib/serve-out.mjs";
 
-export const PAGES = ["/", "/projects/", "/badminton/", "/resume/", "/does-not-exist/"];
+export const PAGES = ["/", "/about/", "/projects/", "/badminton/", "/resume/", "/does-not-exist/"];
 const NOT_FOUND_PATH = "/does-not-exist/";
 
 // Pages not yet rebuilt in the new style. Checks skip them and report it.
@@ -268,6 +268,59 @@ export const checks = {
     } finally {
       await noJs.close();
     }
+  },
+
+  // The About page: three interest cards in order, a photo only where one
+  // exists, and no "Proud of" section while that list is empty.
+  async checkAboutPage(browser, base) {
+    const page = await openPage(browser, base + "/about/", { width: 1280 });
+    try {
+      await page.waitForNetworkIdle();
+      const info = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll("[data-interest]")];
+        return {
+          heading: document.querySelector("h1")?.textContent?.trim(),
+          names: cards.map((c) => c.getAttribute("data-interest")),
+          images: cards.map((c) =>
+            [...c.querySelectorAll("img")].map((img) => ({
+              alt: img.getAttribute("alt") ?? "",
+              srcset: img.getAttribute("srcset") ?? "",
+              width: img.getAttribute("width"),
+              height: img.getAttribute("height"),
+            })),
+          ),
+          proudOf: [...document.querySelectorAll("main h2, main h3")].some((h) => /proud of/i.test(h.textContent)),
+          current: document.querySelector('[data-site-header] nav a[aria-current="page"]')?.textContent?.trim(),
+        };
+      });
+      expectEqual(info.heading, "About me", "h1 text");
+      expectEqual(info.names.join(","), "Sailing,Badminton,Game development", "interest cards");
+      expectEqual(info.images[0].length + info.images[1].length, 0, "images in the Sailing and Badminton cards");
+      expectEqual(info.images[2].length, 1, "images in the Game development card");
+      const img = info.images[2][0];
+      if (!img.alt.trim()) throw new Error("the game development photo has no alt text");
+      if (!img.srcset.includes("-480.webp 480w")) throw new Error(`srcset is "${img.srcset}"`);
+      if (!img.width || !img.height) throw new Error("the game development photo has no width/height");
+      if (info.proudOf) throw new Error('"Proud of" shows with no entries');
+      expectEqual(info.current, "About", "current header link");
+    } finally {
+      await page.close();
+    }
+  },
+
+  // No page shows a broken image.
+  async checkNoBrokenImages(browser, base) {
+    const failures = [];
+    for (const path of PAGES) {
+      const page = await openPage(browser, null);
+      await page.goto(base + path, { waitUntil: "networkidle0" });
+      const broken = await page.evaluate(() =>
+        [...document.images].filter((img) => !(img.complete && img.naturalWidth > 0)).map((img) => img.currentSrc || img.src),
+      );
+      if (broken.length) failures.push(`${path}: ${broken.join(", ")}`);
+      await page.close();
+    }
+    if (failures.length) throw new Error(failures.join("\n"));
   },
 
   async checkHomePage(browser, base) {

@@ -1,5 +1,7 @@
 // Home page copy. Draft text: edit freely.
 
+import type { Photo } from "./photos";
+
 export type Home = {
   name: string;
   role: string;
@@ -7,6 +9,8 @@ export type Home = {
   about: string[];
   roles: { title: string; org: string; years: string; summary: string }[];
   tags: string[];
+  // Dirk's photo for the home and About pages. Unset, the frame shows the "d" mark.
+  photo?: Photo;
 };
 
 export const home: Home = {
