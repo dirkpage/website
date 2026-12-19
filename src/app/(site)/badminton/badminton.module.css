@@ -1,35 +1,11 @@
-/* Carried over from the old Create React App .App / .App-header styles. */
-.page {
-  position: relative;
-  background-color: #282c34;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font-size: calc(10px + 2vmin);
+/* Text styles the game inherits from its page. The court lines take their
+   colour from `color`, and the score uses the size, alignment, line height and font.
+   These match the old page wrapper and the site's old body font. CSS modules
+   outrank the legacy fence's reset, so they apply inside the play area. */
+.game {
   color: white;
-}
-
-.home {
-  position: absolute;
-  top: 16px;
-  left: 20px;
-  font-family: var(--font-vt323), monospace;
-  font-size: 24px;
-  color: inherit;
-}
-
-.title {
-  margin: 20px;
-  font-family: var(--font-vt323), monospace;
-  font-size: 56px;
-  font-weight: normal;
-}
-
-.howTo {
-  margin: 20px;
-  font-family: var(--font-vt323), monospace;
-  font-size: 24px;
+  font-size: calc(10px + 2vmin);
+  text-align: center;
+  line-height: normal;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }

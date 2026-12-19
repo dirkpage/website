@@ -13,13 +13,25 @@ const NAV: { section: Section; label: string; href: string }[] = [
 
 // Header for every main-site and games page. Fits on one row at 360px: below
 // sm the "dirkpage.dev" wordmark is visually hidden (it stays the home link's
-// accessible name).
-export default function SiteHeader({ current, back }: { current?: Section; back?: { href: string; label: string } }) {
+// accessible name), and so is the back link's label. `wide` matches the wider
+// content of the game pages.
+export default function SiteHeader({
+  current,
+  back,
+  wide = false,
+}: {
+  current?: Section;
+  back?: { href: string; label: string };
+  wide?: boolean;
+}) {
   return (
-    <header data-site-header className="mx-auto flex w-full max-w-5xl items-center gap-3 px-5 py-4 sm:gap-4 sm:px-8">
+    <header
+      data-site-header
+      className={`mx-auto flex w-full items-center ${wide ? "max-w-[1440px]" : "max-w-5xl"} gap-3 px-5 py-4 sm:gap-4 sm:px-8`}
+    >
       {back && (
         <Link href={back.href} className="shrink-0 font-mono text-sm text-ink-muted hover:text-ink">
-          ← {back.label}
+          <span aria-hidden="true">←</span> <span className="max-sm:sr-only">{back.label}</span>
         </Link>
       )}
       <Link href="/" className="mr-auto flex shrink-0 items-center gap-2 text-sm font-medium">

@@ -373,8 +373,10 @@ export const Shuttlecock = () => {
         // then set the crosshair position to that 
         if (courtRef.current) {
             // get positions relative to court
-            const x = clientX - courtRef.current.offsetLeft
-            const y = clientY - courtRef.current.offsetTop;
+            // read the court's on-screen position, so aim stays right when the page or play area is scrolled
+            const rect = courtRef.current.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
             setMousePosition({
                 x: Math.min(Math.max(CourtDimensions.width/2 - CourtDimensions.spaceToWall, x), CourtDimensions.width + CourtDimensions.spaceToWall),
                 y: Math.min(Math.max(0 - CourtDimensions.spaceToWall, y), CourtDimensions.height + CourtDimensions.spaceToWall)

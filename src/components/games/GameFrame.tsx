@@ -29,8 +29,8 @@ export default function GameFrame({
 }) {
   return (
     <div className={className}>
-      <SiteHeader current="games" back={{ href: "/games/", label: "games" }} />
-      <main className="mx-auto w-full max-w-[1400px] px-5 sm:px-8">
+      <SiteHeader current="games" back={{ href: "/games/", label: "games" }} wide />
+      <main className="mx-auto w-full max-w-[1440px] px-5 sm:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3 pt-4">
           <h1 className="font-pixel text-3xl sm:text-4xl">{title}</h1>
           {hud && <div className="rounded-md border-[1.5px] border-ink bg-card px-3 py-1 font-mono text-sm shadow-pop">{hud}</div>}

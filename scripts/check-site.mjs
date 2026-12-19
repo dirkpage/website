@@ -8,9 +8,7 @@ export const PAGES = ["/", "/games/", "/badminton/", "/resume/", "/does-not-exis
 const NOT_FOUND_PATH = "/does-not-exist/";
 
 // Pages not yet rebuilt in the new style. Checks skip them and report it.
-const knownPending = {
-  "/badminton/": "Task 9 (badminton page swap)",
-};
+const knownPending = {};
 
 const WIDTHS = [320, 360, 768, 1280];
 const SCHEMES = ["light", "dark"];
@@ -304,6 +302,72 @@ export const checks = {
       expectEqual(info.theme, "dark", "theme with system dark");
     } finally {
       await context.close();
+    }
+  },
+
+  async checkBadmintonFrame(browser, base) {
+    const page = await openPage(browser, base + "/badminton/");
+    try {
+      const info = await page.evaluate(() => {
+        const h1 = document.querySelector("h1");
+        return {
+          header: !!document.querySelector("[data-site-header]"),
+          heading: h1?.textContent?.trim(),
+          headingFont: h1 ? getComputedStyle(h1).fontFamily : "",
+          court: !!document.querySelector("[data-play-area] #game-container"),
+          controls: document.querySelector('[aria-label="Controls"]')?.textContent ?? "",
+        };
+      });
+      if (!info.header) throw new Error("no site header");
+      expectEqual(info.heading, "Badminton", "h1 text");
+      if (!/pixelify/i.test(info.headingFont)) throw new Error(`h1 font is ${info.headingFont}, not Pixelify`);
+      if (!info.court) throw new Error("no #game-container inside [data-play-area]");
+      if (!info.controls.includes("WASD")) throw new Error("controls do not mention WASD");
+    } finally {
+      await page.close();
+    }
+  },
+
+  // The crosshair follows the mouse unscrolled, after scrolling the page and
+  // after scrolling the play area sideways.
+  async checkBadmintonAim(browser, base) {
+    const page = await openPage(browser, null, { width: 1280, height: 700 });
+    try {
+      // Measure only once fonts and layout have settled: a late font swap
+      // moves the court after the crosshair was placed.
+      await page.goto(base + "/badminton/", { waitUntil: "networkidle0" });
+      await page.evaluate(() => document.fonts.ready);
+      async function offset() {
+        const target = await page.evaluate(() => {
+          const r = document.querySelector("#court").getBoundingClientRect();
+          return { x: r.left + r.width * 0.75, y: r.top + r.height / 2 };
+        });
+        // Nudge then move, so the game sees a fresh event at the target.
+        await page.mouse.move(target.x - 10, target.y);
+        await page.mouse.move(target.x, target.y);
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        return page.evaluate(({ x, y }) => {
+          const r = document.querySelector('#court svg[viewBox="0 0 474.27 474.27"]').getBoundingClientRect();
+          return { dx: r.left + r.width / 2 - x, dy: r.top + r.height / 2 - y };
+        }, target);
+      }
+      const still = await offset();
+      if (Math.abs(still.dx) > 6 || Math.abs(still.dy) > 6) {
+        throw new Error(`unscrolled: crosshair is ${still.dx.toFixed(1)}, ${still.dy.toFixed(1)} px from the mouse`);
+      }
+      await page.evaluate(() => window.scrollBy(0, 120));
+      const pageScrolled = await offset();
+      await page.evaluate(() => {
+        document.querySelector("[data-play-area]").parentElement.scrollLeft = 60;
+      });
+      const areaScrolled = await offset();
+      for (const [name, o] of [["after scrolling the page", pageScrolled], ["after scrolling the play area", areaScrolled]]) {
+        if (Math.abs(o.dx - still.dx) > 1 || Math.abs(o.dy - still.dy) > 1) {
+          throw new Error(`${name}: crosshair is ${o.dx.toFixed(1)}, ${o.dy.toFixed(1)} px from the mouse (unscrolled: ${still.dx.toFixed(1)}, ${still.dy.toFixed(1)})`);
+        }
+      }
+    } finally {
+      await page.close();
     }
   },
 

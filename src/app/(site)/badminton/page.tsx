@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Bebas_Neue, VT323 } from "next/font/google";
+import GameFrame, { type KeyHint } from "@/components/games/GameFrame";
 import Shuttlecock from "@/components/Shuttlecock";
 import styles from "./badminton.module.css";
 
@@ -12,18 +12,19 @@ export const metadata: Metadata = {
   title: "Badminton",
 };
 
+const KEYS: KeyHint[] = [
+  { keys: "WASD", action: "move" },
+  { keys: "mouse", action: "aim" },
+  { keys: "click", action: "hit when the birdie is close and low" },
+  { keys: "⌫", action: "restart" },
+];
+
 export default function BadmintonPage() {
   return (
-    <div className={`${styles.page} ${vt323.variable} ${bebasNeue.variable}`}>
-      <Link href="/" className={styles.home}>
-        &larr; dirkpage.dev
-      </Link>
-      <h1 className={styles.title}>BADMINTON</h1>
-      <Shuttlecock />
-      <p className={styles.howTo}>
-        How to play: WASD to move, Use mouse position to aim crosshair, when birdie is close to you and low
-        enough, left click to hit. Backspace to restart game.
-      </p>
-    </div>
+    <GameFrame title="Badminton" keys={KEYS} className={`${vt323.variable} ${bebasNeue.variable}`}>
+      <div className={styles.game}>
+        <Shuttlecock />
+      </div>
+    </GameFrame>
   );
 }
