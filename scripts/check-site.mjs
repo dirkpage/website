@@ -215,8 +215,6 @@ export const checks = {
     if (failures.length) throw new Error(failures.join("\n"));
   },
 
-  // Home page sections from the spec: hero with the name in Fraunces, the
-  // three hero cards, the work section and the games teaser.
   // Every header link goes to a page of its own: About, Projects, Resume.
   async checkHeaderNav(browser, base) {
     const expected = { "/": null, "/projects/": "Projects", "/badminton/": "Projects", [NOT_FOUND_PATH]: null };
@@ -323,25 +321,57 @@ export const checks = {
     if (failures.length) throw new Error(failures.join("\n"));
   },
 
+  // Home page: hero with the tagline and photo card, the three cards, work,
+  // the featured projects and the line about the About page.
   async checkHomePage(browser, base) {
+    const { projects, featuredProjects } = await import("../src/content/projects.ts");
+    const { about, interestsSentence } = await import("../src/content/about.ts");
     const page = await openPage(browser, base + "/");
     try {
       const info = await page.evaluate(() => {
         const h1 = document.querySelector("h1");
+        const mark = document.querySelector("main mark");
+        const github = [...document.querySelectorAll('main a[href="https://github.com/dirkpage"]')];
+        const footerGithub = document.querySelector('footer a[href="https://github.com/dirkpage"]');
         return {
           heading: h1?.textContent?.trim(),
           headingFont: h1 ? getComputedStyle(h1).fontFamily : "",
-          hasWork: !!document.querySelector("main #work"),
+          mark: mark?.textContent?.trim(),
+          tagline: mark?.parentElement?.textContent?.replace(/\s+/g, " ").trim(),
+          photoCard: !!document.querySelector("main [data-photo-card]"),
           hrefs: [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
+          modCardLinked: [...document.querySelectorAll("main [data-mod]")].some((card) => /starfield/i.test(card.textContent) && (card.matches("a") || card.querySelector("a"))),
+          hasModCard: [...document.querySelectorAll("main [data-mod]")].some((card) => /starfield/i.test(card.textContent)),
+          github: github.map((a) => ({ target: a.getAttribute("target"), text: a.textContent })),
+          footerGithub: footerGithub ? { target: footerGithub.getAttribute("target"), text: footerGithub.textContent } : null,
+          hasWork: !!document.querySelector("main #work"),
+          aboutHeading: [...document.querySelectorAll("main h2")].some((h) => h.textContent.trim() === "About"),
+          text: document.querySelector("main").textContent.replace(/\s+/g, " "),
           hasFooter: !!document.querySelector("footer a[href^='mailto:']"),
         };
       });
       expectEqual(info.heading, "Dirk Page", "h1 text");
       if (!/fraunces/i.test(info.headingFont)) throw new Error(`h1 font is ${info.headingFont}, not Fraunces`);
-      if (!info.hasWork) throw new Error("no #work section");
-      for (const href of ["/resume/", "/games/", "https://github.com/dirkpage", "/badminton/"]) {
+      expectEqual(info.mark, "games and mods", "highlighted words");
+      expectEqual(info.tagline, "I build web apps and backends, and make games and mods.", "tagline");
+      if (!info.photoCard) throw new Error("no photo card in the hero");
+      const featuredHrefs = featuredProjects(projects).flatMap((p) => (p.href ? [p.href] : []));
+      for (const href of ["/resume/", "/projects/", "/about/", "https://github.com/dirkpage", ...featuredHrefs]) {
         if (!info.hrefs.includes(href)) throw new Error(`no link to ${href} in main`);
       }
+      if (info.hrefs.includes("/games/")) throw new Error("main still links to /games/");
+      if (!info.hasModCard) throw new Error("no Starfield mod card in the projects teaser");
+      if (info.modCardLinked) throw new Error("the in-progress Starfield mod card is a link");
+      if (!info.github.length) throw new Error("no GitHub card");
+      for (const link of [...info.github, info.footerGithub]) {
+        if (!link) throw new Error("no GitHub link in the footer");
+        if (link.target) throw new Error(`a GitHub link opens in target=${link.target}`);
+        if (!link.text.includes("(opens another site)")) throw new Error(`GitHub link text "${link.text}" does not say it opens another site`);
+      }
+      if (!info.hasWork) throw new Error("no #work section");
+      if (info.aboutHeading) throw new Error("the old About section is still on the home page");
+      const sentence = interestsSentence(about.interests.map((i) => i.name));
+      if (!info.text.includes(sentence)) throw new Error(`no "${sentence}" teaser`);
       if (!info.hasFooter) throw new Error("no footer with an email link");
     } finally {
       await page.close();

@@ -9,10 +9,11 @@ const SHADOWS = {
 
 // A photo pinned to the page: outlined, slightly tilted, with a coloured
 // offset shadow. With no photo it shows the site's "d" mark in the same
-// frame, so adding a photo later does not move anything.
+// frame, so adding a photo later does not move anything. The mark sits on the
+// accent colour, so an accent shadow falls back to ink to stay visible.
 export default function PhotoCard({ photo, shadow, priority = false }: { photo?: Photo; shadow: keyof typeof SHADOWS; priority?: boolean }) {
   return (
-    <div data-photo-card className={`aspect-[5/6] w-30 shrink-0 rotate-2 overflow-hidden rounded-lg border-[1.5px] border-ink sm:w-40 ${SHADOWS[shadow]}`}>
+    <div data-photo-card className={`aspect-[5/6] w-30 shrink-0 rotate-2 overflow-hidden rounded-lg border-[1.5px] border-ink sm:w-40 ${!photo && shadow === "accent" ? "shadow-pop" : SHADOWS[shadow]}`}>
       {photo ? (
         // Plain <img>: the static export serves images as they are, already sized by `pnpm photos`.
         // eslint-disable-next-line @next/next/no-img-element

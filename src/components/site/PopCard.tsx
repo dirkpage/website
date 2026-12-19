@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import ExternalMark from "./ExternalMark";
 
 const TONES = {
   accent: "bg-accent text-on-accent",
@@ -7,7 +8,8 @@ const TONES = {
 };
 
 // Outlined card link with a hard offset shadow. It lifts on hover and presses
-// in on click (both off under prefers-reduced-motion).
+// in on click (both off under prefers-reduced-motion). An external card
+// opens in the same tab and is marked with an arrow.
 export default function PopCard({
   href,
   tone = "plain",
@@ -25,6 +27,7 @@ export default function PopCard({
   return external ? (
     <a href={href} className={classes}>
       {children}
+      <ExternalMark />
     </a>
   ) : (
     <Link href={href} className={classes}>
