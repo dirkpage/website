@@ -7,6 +7,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import puppeteer from "puppeteer";
 import { startServer } from "./lib/serve-out.mjs";
+import { about } from "../src/content/about.ts";
 
 export const PAGES = ["/", "/about/", "/projects/", "/badminton/", "/resume/", "/does-not-exist/"];
 const NOT_FOUND_PATH = "/does-not-exist/";
@@ -312,12 +313,38 @@ export const checks = {
     }
   },
 
-  // The Badminton card fades through its photos every 8 s. Its dots and pause
-  // button stay hidden until the photo is hovered or a control has keyboard
-  // focus. It holds while hovered, stays put with reduced motion, and on a
-  // touch phone (no hover) shows one still photo with no controls, as it does
-  // without JavaScript. A single-photo card has no controls.
+  // With rotation switched off (`rotatePhotos` in src/content/about.ts) the
+  // Badminton card shows its first photo, plain, with no controls.
+  //
+  // With it on, the card fades through its photos every 8 s. Its dots and
+  // pause button stay hidden until the photo is hovered or a control has
+  // keyboard focus. It holds while hovered, stays put with reduced motion, and
+  // on a touch phone (no hover) shows one still photo with no controls, as it
+  // does without JavaScript. A single-photo card has no controls.
   async checkPhotoCycle(browser, base) {
+    if (!about.rotatePhotos) {
+      const page = await openPage(browser, base + "/about/");
+      try {
+        await page.waitForNetworkIdle({ idleTime: 300, timeout: 5000 }).catch(() => {});
+        const card = await page.evaluate(() => {
+          const el = document.querySelector('[data-interest="Badminton"]');
+          return el && {
+            cycles: el.querySelectorAll("[data-photo-cycle]").length,
+            images: [...el.querySelectorAll("img")].map((img) => img.getAttribute("src")),
+            buttons: el.querySelectorAll("button").length,
+          };
+        });
+        if (!card) throw new Error("no Badminton card");
+        expectEqual(card.cycles, 0, "rotating photo frames with rotation switched off");
+        expectEqual(card.images.length, 1, "Badminton photos with rotation switched off");
+        if (!card.images[0].includes("badminton-1")) throw new Error(`Badminton shows ${card.images[0]}`);
+        expectEqual(card.buttons, 0, "Badminton controls with rotation switched off");
+      } finally {
+        await page.close();
+      }
+      skipped.push("checkPhotoCycle: rotation is switched off; checked the single photo only");
+      return;
+    }
     const CARD = '[data-interest="Badminton"] [data-photo-cycle]';
     const state = (page) =>
       page.evaluate((sel) => {
@@ -361,7 +388,7 @@ export const checks = {
       await page.waitForSelector(`${CARD} button`, { timeout: 5000 }).catch(() => {});
       const start = await state(page);
       if (!start) throw new Error("the Badminton card does not rotate");
-      expectEqual(start.dots.join("|"), "Photo 1 of 4|Photo 2 of 4|Photo 3 of 4|Photo 4 of 4", "dots");
+      expectEqual(start.dots.join("|"), "Photo 1 of 3|Photo 2 of 3|Photo 3 of 3", "dots");
       expectEqual(start.pause, "Pause photos", "pause button");
       expectEqual(start.controlsOpacity, "0", "controls opacity before hovering");
       expectEqual(start.showing.length, 1, "photos showing at once");
@@ -381,15 +408,15 @@ export const checks = {
       // Hovering shows the controls and holds the photo; leaving lets it move on.
       await page.hover(CARD);
       await waitForControls(page, "1", "while hovered");
-      await page.click(`${CARD} button[aria-label='Photo 3 of 4']`);
-      await waitForActive(page, "2", 2000);
+      await page.click(`${CARD} button[aria-label='Photo 2 of 3']`);
+      await waitForActive(page, "1", 2000);
       const jumped = await state(page);
-      if (!jumped.showing[0].includes("badminton-3")) throw new Error(`after the third dot, showing ${jumped.showing[0]}`);
+      if (!jumped.showing[0].includes("badminton-2")) throw new Error(`after the second dot, showing ${jumped.showing[0]}`);
       await pause(9500);
-      expectEqual((await state(page)).active, "2", "photo index while hovered for 9.5 s");
+      expectEqual((await state(page)).active, "1", "photo index while hovered for 9.5 s");
       await page.mouse.move(5, 5);
       await waitForControls(page, "0", "after the pointer leaves");
-      await waitForActive(page, "3", 11000);
+      await waitForActive(page, "2", 11000);
 
       await page.hover(CARD);
       await page.click(`${CARD} button[data-pause]`);
@@ -408,7 +435,7 @@ export const checks = {
       const calm = await state(still);
       expectEqual(calm.active, "0", "photo index with reduced motion after 10 s");
       expectEqual(calm.pause, null, "pause button with reduced motion");
-      expectEqual(calm.dots.length, 4, "dots with reduced motion");
+      expectEqual(calm.dots.length, 3, "dots with reduced motion");
     } finally {
       await still.close();
     }
@@ -895,7 +922,7 @@ async function main() {
     await server.close();
   }
   for (const line of new Set(skipped)) console.log(`SKIP ${line}`);
-  console.log(`${names.length - failed}/${names.length} checks passed${skipped.length ? ", some pages skipped" : ""}`);
+  console.log(`${names.length - failed}/${names.length} checks passed${skipped.length ? ", some skipped (see SKIP lines)" : ""}`);
   process.exitCode = failed ? 1 : 0;
 }
 

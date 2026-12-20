@@ -36,7 +36,7 @@ export default function AboutPage() {
             <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {about.interests.map((interest, index) => (
                 <li key={interest.name}>
-                  <InterestCard interest={interest} delay={index * 1500} />
+                  <InterestCard interest={interest} rotate={about.rotatePhotos} delay={index * 1500} />
                 </li>
               ))}
             </ul>

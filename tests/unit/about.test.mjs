@@ -19,8 +19,10 @@ test("the shipped About content", () => {
   assert.equal(about.photo?.name, "dirk-kid");
   assert.deepEqual(
     about.interests.map((i) => i.photos.map((p) => p.name)),
-    [["sailing"], ["badminton-1", "badminton-2", "badminton-3", "badminton-4"], ["game-development"]],
+    [["sailing"], ["badminton-1", "badminton-2", "badminton-3"], ["game-development"]],
   );
   for (const interest of about.interests) for (const photo of interest.photos) assert.ok(photo.alt.trim(), `${photo.name} has alt text`);
   assert.ok(about.statement.length > 0);
+  // Rotation is built but switched off until more cards have several photos.
+  assert.equal(about.rotatePhotos, false);
 });

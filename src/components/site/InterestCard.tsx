@@ -5,15 +5,16 @@ import { photoSources } from "@/content/photos";
 
 const SIZES = "(min-width: 1024px) 20rem, (min-width: 640px) 45vw, 90vw";
 
-// One interest on the About page: its photo (or several, taking turns), or a
-// colour band with its name when it has none, over a short description.
-// `delay` staggers the first change of rotating cards on the same page.
-export default function InterestCard({ interest, delay = 0 }: { interest: Interest; delay?: number }) {
+// One interest on the About page: its first photo, or a colour band with its
+// name when it has none, over a short description. With `rotate` on, several
+// photos take turns; `delay` staggers the first change of rotating cards on
+// the same page.
+export default function InterestCard({ interest, rotate = false, delay = 0 }: { interest: Interest; rotate?: boolean; delay?: number }) {
   const [first] = interest.photos;
   return (
     <article data-interest={interest.name} className="h-full overflow-hidden rounded-md border-[1.5px] border-ink bg-card shadow-pop">
       <div className="aspect-[4/3] border-b-[1.5px] border-ink">
-        {interest.photos.length > 1 ? (
+        {rotate && interest.photos.length > 1 ? (
           <PhotoCycle photos={interest.photos} label={`${interest.name} photos`} sizes={SIZES} width={960} height={720} delay={delay} />
         ) : first ? (
           // eslint-disable-next-line @next/next/no-img-element

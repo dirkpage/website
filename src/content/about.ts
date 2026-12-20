@@ -1,8 +1,9 @@
 // About page copy. Draft text: Dirk rewrites it in his own words.
 //
-// An interest shows its photos (several take turns, in list order; see
-// src/content/photos.ts for how to add one), or a colour band when it has none. "Proud of" is not shown until it
-// has at least one entry.
+// An interest shows its first photo (see src/content/photos.ts for how to add
+// one), or a colour band when it has none. With `rotatePhotos` on, a card with
+// several photos fades through them in list order. "Proud of" is not shown
+// until it has at least one entry.
 //
 // Imported directly by the unit tests, so keep it free of React, Next and
 // path aliases.
@@ -13,13 +14,19 @@ export type Interest = { name: string; text: string; band: Band; photos: Photo[]
 
 export type Achievement = { year: string; text: string };
 
-export const about: { statement: string[]; photo?: Photo; interests: Interest[]; proudOf: Achievement[] } = {
+export const about: {
+  statement: string[];
+  photo?: Photo;
+  interests: Interest[];
+  proudOf: Achievement[];
+  rotatePhotos: boolean;
+} = {
   // draft: Dirk to rewrite
   statement: [
     "I've spent the last five years building full-stack web apps, backend APIs and data-indexing services at startups, mostly in TypeScript, React, Node.js and NestJS.",
     "I like moving between frontend, backend and tooling, and I'm finishing a B.Sc. in Computer Science at the University of Manitoba.",
   ],
-  // The About page's photo card; the home page uses the headshot in home.ts.
+  // The About page's photo card; the home page uses the rooftop photo in home.ts.
   photo: { name: "dirk-kid", alt: "Dirk as a kid" },
   interests: [
     {
@@ -38,7 +45,6 @@ export const about: { statement: string[]; photo?: Photo; interests: Interest[];
         { name: "badminton-1", alt: "Dirk playing badminton" },
         { name: "badminton-2", alt: "Dirk playing badminton" },
         { name: "badminton-3", alt: "Dirk playing badminton" },
-        { name: "badminton-4", alt: "Dirk playing badminton" },
       ],
     },
     {
@@ -50,6 +56,8 @@ export const about: { statement: string[]; photo?: Photo; interests: Interest[];
     },
   ],
   proudOf: [],
+  // Off until more than one card has several photos: a lone rotating card looks odd.
+  rotatePhotos: false,
 };
 
 // "Outside work: sailing, badminton and game development." for the home page.
