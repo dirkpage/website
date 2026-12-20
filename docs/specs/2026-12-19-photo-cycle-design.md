@@ -7,7 +7,7 @@ Dirk wants to show more than one photo per interest (several badminton shots now
 ## Decisions (Dirk's)
 
 - The home card shows one photo: the rooftop photo, cropped tight on Dirk. No teal headshot (it is his LinkedIn photo and reads as too formal), no hoodie selfie, no photo with his girlfriend (her privacy).
-- Interest cards on the About page rotate through their photos. Badminton has three, in this order: a low reach from his latest tournament in the green shirt (his pick for the best-quality photo, so it leads), an older close-up in the teal shirt, and an overhead jump from the latest tournament. Sailing has one for now; when it gets more, it rotates too, offset from Badminton.
+- Interest cards on the About page rotate through their photos. Badminton has three, in this order: a lunge from his latest tournament in the green shirt (his pick for the best-quality photo, so it leads and is the one shown while rotation is off), an older close-up in the teal shirt, and an overhead jump from the latest tournament. Sailing has one for now; when it gets more, it rotates too, offset from Badminton.
 - Alt text stays a short label ("Dirk playing badminton").
 - After seeing a first version, Dirk found always-visible controls too invasive and a lone rotating card a bit odd. He chose a calmer rotation over a single photo: slower, and with the controls hidden until wanted.
 - Rotation stays built but is switched off for now (`rotatePhotos` in `src/content/about.ts`): until more than one card has several photos, every card shows its first photo, plain. Turning it on needs no other change. The behaviour below is what it does when on.
