@@ -1,7 +1,7 @@
 // About page copy. Draft text: Dirk rewrites it in his own words.
 //
-// An interest shows its photo when it has one (see src/content/photos.ts for
-// how to add one), otherwise a colour band. "Proud of" is not shown until it
+// An interest shows its photos (several take turns, in list order; see
+// src/content/photos.ts for how to add one), or a colour band when it has none. "Proud of" is not shown until it
 // has at least one entry.
 //
 // Imported directly by the unit tests, so keep it free of React, Next and
@@ -9,7 +9,7 @@
 import type { Photo } from "./photos";
 import type { Band } from "./projects";
 
-export type Interest = { name: string; text: string; band: Band; photo?: Photo };
+export type Interest = { name: string; text: string; band: Band; photos: Photo[] };
 
 export type Achievement = { year: string; text: string };
 
@@ -27,20 +27,26 @@ export const about: { statement: string[]; photo?: Photo; interests: Interest[];
       // draft: Dirk to rewrite
       text: "I sail whenever I get the chance.",
       band: "accent",
-      photo: { name: "sailing", alt: "Dirk sailing" },
+      photos: [{ name: "sailing", alt: "Dirk sailing" }],
     },
     {
       name: "Badminton",
       // draft: Dirk to rewrite
       text: "I play badminton, which is why the first game here is a badminton game.",
       band: "highlight",
+      photos: [
+        { name: "badminton-1", alt: "Dirk playing badminton" },
+        { name: "badminton-2", alt: "Dirk playing badminton" },
+        { name: "badminton-3", alt: "Dirk playing badminton" },
+        { name: "badminton-4", alt: "Dirk playing badminton" },
+      ],
     },
     {
       name: "Game development",
       // draft: Dirk to rewrite
       text: "I make small games in my spare time, like the badminton game on this site.",
       band: "accent-alt",
-      photo: { name: "game-development", alt: "The badminton game" },
+      photos: [{ name: "game-development", alt: "The badminton game" }],
     },
   ],
   proudOf: [],

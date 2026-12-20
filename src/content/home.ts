@@ -38,5 +38,5 @@ export const home: Home = {
     },
   ],
   tags: ["TypeScript", "React", "Next.js", "Node.js", "NestJS", "PostgreSQL"],
-  photo: { name: "headshot", alt: "Portrait of Dirk" },
+  photo: { name: "rooftop", alt: "Dirk" },
 };

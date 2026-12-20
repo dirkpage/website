@@ -17,9 +17,10 @@ test("the shipped About content", () => {
   );
   assert.deepEqual(about.proudOf, []);
   assert.equal(about.photo?.name, "dirk-kid");
-  assert.equal(about.interests[0].photo?.name, "sailing");
-  // No badminton photo chosen yet, so that card shows its colour band.
-  assert.equal(about.interests[1].photo, undefined);
-  assert.equal(about.interests[2].photo?.name, "game-development");
+  assert.deepEqual(
+    about.interests.map((i) => i.photos.map((p) => p.name)),
+    [["sailing"], ["badminton-1", "badminton-2", "badminton-3", "badminton-4"], ["game-development"]],
+  );
+  for (const interest of about.interests) for (const photo of interest.photos) assert.ok(photo.alt.trim(), `${photo.name} has alt text`);
   assert.ok(about.statement.length > 0);
 });

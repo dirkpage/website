@@ -34,9 +34,9 @@ export default function AboutPage() {
               What I&apos;m into
             </h2>
             <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {about.interests.map((interest) => (
+              {about.interests.map((interest, index) => (
                 <li key={interest.name}>
-                  <InterestCard interest={interest} />
+                  <InterestCard interest={interest} delay={index * 1500} />
                 </li>
               ))}
             </ul>

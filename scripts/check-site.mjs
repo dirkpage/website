@@ -280,7 +280,7 @@ export const checks = {
           heading: document.querySelector("h1")?.textContent?.trim(),
           names: cards.map((c) => c.getAttribute("data-interest")),
           images: cards.map((c) =>
-            [...c.querySelectorAll("img")].map((img) => ({
+            [...c.querySelectorAll("img:not([aria-hidden='true'])")].map((img) => ({
               alt: img.getAttribute("alt") ?? "",
               srcset: img.getAttribute("srcset") ?? "",
               width: img.getAttribute("width"),
@@ -297,8 +297,8 @@ export const checks = {
       });
       expectEqual(info.heading, "About me", "h1 text");
       expectEqual(info.names.join(","), "Sailing,Badminton,Game development", "interest cards");
-      expectEqual(info.images.map((imgs) => imgs.length).join(","), "1,0,1", "images in the Sailing, Badminton and Game development cards");
-      for (const img of [info.images[0][0], info.images[2][0], info.heroPhoto]) {
+      expectEqual(info.images.map((imgs) => imgs.length).join(","), "1,1,1", "photos showing in the Sailing, Badminton and Game development cards");
+      for (const img of [...info.images.map((imgs) => imgs[0]), info.heroPhoto]) {
         if (!img) throw new Error("the About hero photo card shows no photo");
         if (!img.alt.trim()) throw new Error(`a photo has no alt text (${img.srcset})`);
         if (!img.srcset.includes("-480.webp 480w")) throw new Error(`srcset is "${img.srcset}"`);
@@ -309,6 +309,136 @@ export const checks = {
       expectEqual(info.current, "About", "current header link");
     } finally {
       await page.close();
+    }
+  },
+
+  // The Badminton card fades through its photos every 8 s. Its dots and pause
+  // button stay hidden until the photo is hovered or a control has keyboard
+  // focus. It holds while hovered, stays put with reduced motion, and on a
+  // touch phone (no hover) shows one still photo with no controls, as it does
+  // without JavaScript. A single-photo card has no controls.
+  async checkPhotoCycle(browser, base) {
+    const CARD = '[data-interest="Badminton"] [data-photo-cycle]';
+    const state = (page) =>
+      page.evaluate((sel) => {
+        const cycle = document.querySelector(sel);
+        if (!cycle) return null;
+        const showing = [...cycle.querySelectorAll("img:not([aria-hidden='true'])")];
+        const controls = cycle.querySelector("[data-photo-controls]");
+        return {
+          active: cycle.getAttribute("data-active"),
+          showing: showing.map((img) => img.getAttribute("src")),
+          rendered: cycle.querySelectorAll("img").length,
+          dots: [...cycle.querySelectorAll("button[aria-label^='Photo ']")].map((b) => b.getAttribute("aria-label")),
+          pause: cycle.querySelector("button[data-pause]")?.getAttribute("aria-label") ?? null,
+          controlsOpacity: controls ? getComputedStyle(controls).opacity : null,
+          sailingControls: document.querySelectorAll('[data-interest="Sailing"] button').length,
+        };
+      }, CARD);
+    const waitForActive = (page, value, timeout) =>
+      page.waitForFunction((sel, v) => document.querySelector(sel)?.getAttribute("data-active") === v, { timeout, polling: 200 }, CARD, value);
+    const waitForControls = (page, opacity, what) =>
+      page
+        .waitForFunction(
+          (sel, o) => {
+            const controls = document.querySelector(`${sel} [data-photo-controls]`);
+            return controls && getComputedStyle(controls).opacity === o;
+          },
+          { timeout: 2000, polling: 100 },
+          CARD,
+          opacity,
+        )
+        .catch(() => {
+          throw new Error(`controls ${what}: opacity never became ${opacity}`);
+        });
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    // One page at a time: a page opened later puts earlier ones in a hidden
+    // tab, where the rotation (rightly) stops.
+    const page = await openPage(browser, base + "/about/");
+    try {
+      // The controls appear once the page's script has started.
+      await page.waitForSelector(`${CARD} button`, { timeout: 5000 }).catch(() => {});
+      const start = await state(page);
+      if (!start) throw new Error("the Badminton card does not rotate");
+      expectEqual(start.dots.join("|"), "Photo 1 of 4|Photo 2 of 4|Photo 3 of 4|Photo 4 of 4", "dots");
+      expectEqual(start.pause, "Pause photos", "pause button");
+      expectEqual(start.controlsOpacity, "0", "controls opacity before hovering");
+      expectEqual(start.showing.length, 1, "photos showing at once");
+      if (!start.showing[0].includes("badminton-1")) throw new Error(`first photo is ${start.showing[0]}`);
+      if (start.rendered > 2) throw new Error(`${start.rendered} photos loaded up front; only the first and the next should be`);
+      expectEqual(start.sailingControls, 0, "controls on the single-photo Sailing card");
+
+      // Tabbing to a dot shows the controls even without a mouse.
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press("Tab");
+        if (await page.evaluate((sel) => document.querySelector(sel)?.contains(document.activeElement), CARD)) break;
+      }
+      await waitForControls(page, "1", "with keyboard focus on a dot");
+      await page.evaluate(() => document.activeElement?.blur());
+      await waitForControls(page, "0", "after keyboard focus leaves");
+
+      // Hovering shows the controls and holds the photo; leaving lets it move on.
+      await page.hover(CARD);
+      await waitForControls(page, "1", "while hovered");
+      await page.click(`${CARD} button[aria-label='Photo 3 of 4']`);
+      await waitForActive(page, "2", 2000);
+      const jumped = await state(page);
+      if (!jumped.showing[0].includes("badminton-3")) throw new Error(`after the third dot, showing ${jumped.showing[0]}`);
+      await pause(9500);
+      expectEqual((await state(page)).active, "2", "photo index while hovered for 9.5 s");
+      await page.mouse.move(5, 5);
+      await waitForControls(page, "0", "after the pointer leaves");
+      await waitForActive(page, "3", 11000);
+
+      await page.hover(CARD);
+      await page.click(`${CARD} button[data-pause]`);
+      expectEqual((await state(page)).pause, "Play photos", "pause button after pressing it");
+    } finally {
+      await page.close();
+    }
+
+    // With reduced motion the photo stays put past the first change (8 s plus
+    // the card's 1.5 s stagger), and there is nothing to pause.
+    const still = await openPage(browser, null);
+    try {
+      await still.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+      await still.goto(base + "/about/", { waitUntil: "load" });
+      await pause(10000);
+      const calm = await state(still);
+      expectEqual(calm.active, "0", "photo index with reduced motion after 10 s");
+      expectEqual(calm.pause, null, "pause button with reduced motion");
+      expectEqual(calm.dots.length, 4, "dots with reduced motion");
+    } finally {
+      await still.close();
+    }
+
+    // A touch phone cannot hover, so it gets one still photo and no controls.
+    const phone = await browser.newPage();
+    try {
+      await phone.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await phone.goto(base + "/about/", { waitUntil: "load" });
+      if (await phone.evaluate(() => matchMedia("(hover: hover)").matches)) throw new Error("the emulated phone reports hover");
+      await phone.evaluate((sel) => document.querySelector(sel)?.scrollIntoView(), CARD);
+      await pause(10000);
+      const touch = await state(phone);
+      expectEqual(touch.active, "0", "photo index on a phone after 10 s");
+      expectEqual(touch.rendered, 1, "photos loaded on a phone");
+      expectEqual(touch.dots.length + (touch.pause ? 1 : 0), 0, "controls on a phone");
+    } finally {
+      await phone.close();
+    }
+
+    const noJs = await browser.newPage();
+    try {
+      await noJs.setJavaScriptEnabled(false);
+      await noJs.goto(base + "/about/", { waitUntil: "load" });
+      const plain = await state(noJs);
+      expectEqual(plain.showing.length, 1, "photos showing without JavaScript");
+      if (!plain.showing[0].includes("badminton-1")) throw new Error(`without JavaScript, showing ${plain.showing[0]}`);
+      expectEqual(plain.dots.length + (plain.pause ? 1 : 0), 0, "controls without JavaScript");
+    } finally {
+      await noJs.close();
     }
   },
 
@@ -327,8 +457,6 @@ export const checks = {
     if (failures.length) throw new Error(failures.join("\n"));
   },
 
-  // Home page: hero with the plain tagline and photo card, the three cards, work,
-  // the featured projects and the line about the About page.
   // Game and mod tiles that sit side by side are the same size.
   async checkProjectTilesMatch(browser, base) {
     const failures = [];
@@ -359,6 +487,8 @@ export const checks = {
     if (failures.length) throw new Error(failures.join("\n"));
   },
 
+  // Home page: hero with the plain tagline and photo card, the three cards, work,
+  // the featured projects and the line about the About page.
   async checkHomePage(browser, base) {
     const { projects, featuredProjects } = await import("../src/content/projects.ts");
     const { about, interestsSentence } = await import("../src/content/about.ts");
@@ -392,7 +522,7 @@ export const checks = {
       if (info.highlighted.length) throw new Error(`highlighted words in main: ${info.highlighted.join(", ")}`);
       expectEqual(info.tagline, "I build web apps and backends, and make games and mods.", "tagline");
       if (!info.photoCard) throw new Error("no photo card in the hero");
-      if (!info.photoSrcset.includes("/photos/headshot-")) throw new Error(`home photo card shows "${info.photoSrcset}", not the headshot`);
+      if (!info.photoSrcset.includes("/photos/rooftop-")) throw new Error(`home photo card shows "${info.photoSrcset}", not the rooftop photo`);
       const featuredHrefs = featuredProjects(projects).flatMap((p) => (p.href ? [p.href] : []));
       for (const href of ["/resume/", "/projects/", "/about/", "https://github.com/dirkpage", ...featuredHrefs]) {
         if (!info.hrefs.includes(href)) throw new Error(`no link to ${href} in main`);

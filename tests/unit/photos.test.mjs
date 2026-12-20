@@ -126,8 +126,8 @@ test("every photo named in the content files exists", async () => {
   if (home.photo) photos.push(home.photo);
   const { about } = await import("../../src/content/about.ts");
   if (about.photo) photos.push(about.photo);
-  for (const interest of about.interests) if (interest.photo) photos.push(interest.photo);
-  assert.equal(home.photo?.name, "headshot", "home photo");
+  for (const interest of about.interests) photos.push(...interest.photos);
+  assert.equal(home.photo?.name, "rooftop", "home photo");
   for (const photo of photos) {
     assert.ok(photo.alt.trim(), `photo ${photo.name} has no alt text`);
     for (const width of [480, 960]) {
