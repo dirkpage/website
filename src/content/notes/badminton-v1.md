@@ -39,7 +39,7 @@ A working product end to end, with a clear finish line: first to 11 points (win 
 
 ## What I learned
 
-- **My model of winning was naive.** Moving the opponent wins at a casual level, but strong players anticipate and absorb passive play. A better computer opponent would read the player's patterns, not just chase the shuttle.
+- **My model of winning was naive.** Moving the opponent wins at a casual level, but strong players anticipate and absorb passive play. A smarter opponent would read the player's patterns, not just chase the shuttle. But the simple AI suits the mechanics: with only one kind of shot, both sides are limited in what they can do, and an opponent that anticipates would be too smart for an already difficult game.
 - **Draft, confirm or cut: one loop, one rulebook.** Every moving object ran on its own timer, and the in/out rules were written out more than once. Next time I'd use one fixed-timestep game loop and keep the rules in one place.
 
 ## Future work
