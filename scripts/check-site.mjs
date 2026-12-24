@@ -255,6 +255,12 @@ export const checks = {
     const noJs = await browser.newPage();
     try {
       await noJs.setJavaScriptEnabled(false);
+      // The page refreshes away at once, so hold that back while reading it.
+      await noJs.setRequestInterception(true);
+      noJs.on("request", (request) => {
+        const leaving = request.isNavigationRequest() && new URL(request.url()).pathname !== "/games/";
+        return leaving ? request.abort("aborted") : request.continue();
+      });
       await noJs.goto(base + "/games/", { waitUntil: "load" });
       const info = await noJs.evaluate(() => ({
         refresh: document.querySelector('head meta[http-equiv="refresh"]')?.getAttribute("content") ?? "",
