@@ -23,6 +23,7 @@ export const about: {
 } = {
   statement: [
     "I'm a problem solver at heart. I'll pick one thing, dig in, and lose track of time until it clicks.",
+    "When it's time to switch off, it's usually one of these.",
   ],
   // The About page's photo card; the home page uses the rooftop photo in home.ts.
   photo: { name: "dirk-kid", alt: "Dirk as a kid" },
