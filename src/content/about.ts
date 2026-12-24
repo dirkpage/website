@@ -31,8 +31,7 @@ export const about: {
   interests: [
     {
       name: "Game development",
-      // draft: Dirk to rewrite
-      text: "I make small games in my spare time, like the badminton game on this site.",
+      text: "I make games and mods. When I like a game, I want to take it apart and change it.",
       band: "accent-alt",
       photos: [{ name: "game-development", alt: "The badminton game" }],
     },
