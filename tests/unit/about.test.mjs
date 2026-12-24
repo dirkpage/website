@@ -13,13 +13,13 @@ test("interestsSentence lists interests in lower case", () => {
 test("the shipped About content", () => {
   assert.deepEqual(
     about.interests.map((i) => i.name),
-    ["Sailing", "Badminton", "Game development"],
+    ["Game development", "Badminton", "Sailing"],
   );
   assert.deepEqual(about.proudOf, []);
   assert.equal(about.photo?.name, "dirk-kid");
   assert.deepEqual(
     about.interests.map((i) => i.photos.map((p) => p.name)),
-    [["sailing"], ["badminton-1", "badminton-2", "badminton-3"], ["game-development"]],
+    [["game-development"], ["badminton-1", "badminton-2", "badminton-3"], ["sailing"]],
   );
   for (const interest of about.interests) for (const photo of interest.photos) assert.ok(photo.alt.trim(), `${photo.name} has alt text`);
   assert.ok(about.statement.length > 0);

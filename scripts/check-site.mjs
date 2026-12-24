@@ -303,8 +303,8 @@ export const checks = {
         };
       });
       expectEqual(info.heading, "About me", "h1 text");
-      expectEqual(info.names.join(","), "Sailing,Badminton,Game development", "interest cards");
-      expectEqual(info.images.map((imgs) => imgs.length).join(","), "1,1,1", "photos showing in the Sailing, Badminton and Game development cards");
+      expectEqual(info.names.join(","), "Game development,Badminton,Sailing", "interest cards");
+      expectEqual(info.images.map((imgs) => imgs.length).join(","), "1,1,1", "photos showing in the Game development, Badminton and Sailing cards");
       for (const img of [...info.images.map((imgs) => imgs[0]), info.heroPhoto]) {
         if (!img) throw new Error("the About hero photo card shows no photo");
         if (!img.alt.trim()) throw new Error(`a photo has no alt text (${img.srcset})`);

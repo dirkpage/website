@@ -18,9 +18,9 @@ export const home: Home = {
   name: "Dirk Page",
   role: "Software and game developer from Winnipeg, Canada 📍",
   intro: "I build web apps and backends, and make games and mods.",
-  // draft: Dirk to rewrite
   statement: [
     "I've spent the last five years building full-stack web apps for startups, where I learned to prototype, ship, and iterate fast.",
+    "I'm a problem solver at heart. I'll pick one thing, dig in, and lose track of time until it clicks.",
     "What I care about most is how something feels to use. Whether it's an app or a game, it should make sense right away and be fun to come back to.",
   ],
   roles: [

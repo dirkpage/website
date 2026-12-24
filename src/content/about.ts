@@ -30,16 +30,15 @@ export const about: {
   photo: { name: "dirk-kid", alt: "Dirk as a kid" },
   interests: [
     {
-      name: "Sailing",
+      name: "Game development",
       // draft: Dirk to rewrite
-      text: "I sail whenever I get the chance.",
-      band: "accent",
-      photos: [{ name: "sailing", alt: "Dirk sailing" }],
+      text: "I make small games in my spare time, like the badminton game on this site.",
+      band: "accent-alt",
+      photos: [{ name: "game-development", alt: "The badminton game" }],
     },
     {
       name: "Badminton",
-      // draft: Dirk to rewrite
-      text: "I play badminton, which is why the first game here is a badminton game.",
+      text: "I play badminton regularly to stay fit, and I love competing in tournaments.",
       band: "highlight",
       photos: [
         { name: "badminton-1", alt: "Dirk playing badminton" },
@@ -48,11 +47,10 @@ export const about: {
       ],
     },
     {
-      name: "Game development",
-      // draft: Dirk to rewrite
-      text: "I make small games in my spare time, like the badminton game on this site.",
-      band: "accent-alt",
-      photos: [{ name: "game-development", alt: "The badminton game" }],
+      name: "Sailing",
+      text: "In warmer weather, I enjoy sailing my Laser on Lake Manitoba.",
+      band: "accent",
+      photos: [{ name: "sailing", alt: "Dirk sailing" }],
     },
   ],
   proudOf: [],
