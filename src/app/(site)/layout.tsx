@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     default: "Dirk Page",
     template: "%s - Dirk Page",
   },
-  description: "Dirk Page, software developer in Winnipeg, MB.",
+  description: "Dirk Page, software and game developer in Winnipeg, MB.",
 };
 
 // Root layout for the main site. The resume page lives in the (resume) route

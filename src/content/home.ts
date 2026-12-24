@@ -16,12 +16,12 @@ export type Home = {
 
 export const home: Home = {
   name: "Dirk Page",
-  role: "Software developer in Winnipeg",
+  role: "Software and game developer from Winnipeg, Canada 📍",
   intro: "I build web apps and backends, and make games and mods.",
   // draft: Dirk to rewrite
   statement: [
     "I've spent the last five years building full-stack web apps for startups, where I learned to prototype, ship, and iterate fast.",
-    "I like moving between frontend, backend and tooling, and I'm finishing a B.Sc. in Computer Science at the University of Manitoba.",
+    "What I care about most is how something feels to use. Whether it's an app or a game, it should make sense right away and be fun to come back to.",
   ],
   roles: [
     {
