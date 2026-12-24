@@ -23,9 +23,6 @@ export const about: {
 } = {
   statement: [
     "I'm a problem solver at heart. I'll pick one thing, dig in, and lose track of time until it clicks.",
-    // draft: Dirk to rewrite the rest
-    "I've spent the last five years building full-stack web apps, backend APIs and data-indexing services at startups, mostly in TypeScript, React, Node.js and NestJS.",
-    "I like moving between frontend, backend and tooling, and I'm finishing a B.Sc. in Computer Science at the University of Manitoba.",
   ],
   // The About page's photo card; the home page uses the rooftop photo in home.ts.
   photo: { name: "dirk-kid", alt: "Dirk as a kid" },
