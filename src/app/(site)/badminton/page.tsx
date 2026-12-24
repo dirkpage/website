@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bebas_Neue, VT323 } from "next/font/google";
 import GameFrame, { type KeyHint } from "@/components/games/GameFrame";
 import Shuttlecock from "@/components/Shuttlecock";
+import { loadNotes } from "@/lib/notes";
 import styles from "./badminton.module.css";
 
 // Self-hosted at build time; the game reads them via these CSS variables.
@@ -21,7 +22,7 @@ const KEYS: KeyHint[] = [
 
 export default function BadmintonPage() {
   return (
-    <GameFrame title="Badminton" keys={KEYS} className={`${vt323.variable} ${bebasNeue.variable}`}>
+    <GameFrame title="Badminton" keys={KEYS} notes={loadNotes("badminton-v1")} className={`${vt323.variable} ${bebasNeue.variable}`}>
       <div className={styles.game}>
         <Shuttlecock />
       </div>

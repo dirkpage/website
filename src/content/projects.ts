@@ -19,6 +19,8 @@ export type GameProject = {
   href: string;
   players: string;
   band: Band;
+  // The design notes: a file name in src/content/notes/, without ".md".
+  notes?: string;
   featured?: boolean;
 };
 
@@ -32,6 +34,8 @@ export type ModProject = {
   // Where it is published. Without one the card is not a link.
   href?: string;
   status?: "in progress";
+  // As for games.
+  notes?: string;
   featured?: boolean;
 };
 
@@ -53,6 +57,7 @@ export const projects: Project[] = [
     description: "Rally against the computer.",
     players: "1P vs CPU",
     band: "accent-alt",
+    notes: "badminton-v1",
     featured: true,
   },
   {
@@ -77,6 +82,17 @@ export function visibleSections(sections: ProjectSection[], list: Project[]): (P
 
 export function featuredProjects(list: Project[]): Project[] {
   return list.filter((project) => project.featured);
+}
+
+// The id of the notes section on a game's own page.
+export const NOTES_ID = "design-notes";
+
+// Where a project's design notes are, if it has any: below the game when it
+// plays on this site, otherwise on a page of their own.
+export function notesHref(project: Project): string | undefined {
+  if (!project.notes) return undefined;
+  if (project.kind === "game" && project.href.startsWith("/")) return `${project.href}#${NOTES_ID}`;
+  return `/projects/${project.slug}/`;
 }
 
 export const games: GameProject[] = projects.filter((project): project is GameProject => project.kind === "game");

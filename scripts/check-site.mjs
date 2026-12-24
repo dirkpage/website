@@ -534,7 +534,7 @@ export const checks = {
           photoCard: !!document.querySelector("main [data-photo-card]"),
           photoSrcset: document.querySelector("main [data-photo-card] img")?.getAttribute("srcset") ?? "",
           hrefs: [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
-          modCardLinked: [...document.querySelectorAll("main [data-mod]")].some((card) => /starfield/i.test(card.textContent) && (card.matches("a") || card.querySelector("a"))),
+          modCardLinked: [...document.querySelectorAll("main [data-mod]")].some((card) => /starfield/i.test(card.textContent) && !!card.querySelector("a:not([data-notes-link])")),
           hasModCard: [...document.querySelectorAll("main [data-mod]")].some((card) => /starfield/i.test(card.textContent)),
           github: github.map((a) => ({ target: a.getAttribute("target"), text: a.textContent })),
           footerGithub: footerGithub ? { target: footerGithub.getAttribute("target"), text: footerGithub.textContent } : null,
@@ -592,7 +592,7 @@ export const checks = {
           sections,
           gameHrefs: gamesSection ? [...gamesSection.querySelectorAll("a")].map((a) => a.getAttribute("href")) : [],
           modsText: mods?.textContent ?? "",
-          starfieldLinked: !!mods && [...mods.querySelectorAll("[data-mod]")].some((card) => /starfield/i.test(card.textContent) && (card.matches("a") || card.querySelector("a"))),
+          starfieldLinked: !!mods && [...mods.querySelectorAll("[data-mod]")].some((card) => /starfield/i.test(card.textContent) && !!card.querySelector("a:not([data-notes-link])")),
           hasSoon: [...document.querySelectorAll("main *")].some((el) => el.children.length === 0 && /^\s*soon\s*$/i.test(el.textContent)),
           noteVisible: !!note && note.getClientRects().length > 0,
           fonts: {
@@ -643,6 +643,76 @@ export const checks = {
     }
   },
 
+
+  // Design notes: every card of a project with notes links to them and still
+  // links to the project itself; the link lands on the notes, which show the
+  // tags and every section.
+  async checkDesignNotes(browser, base) {
+    const { projects, notesHref } = await import("../src/content/projects.ts");
+    const { loadNotes } = await import("../src/lib/notes.ts");
+    const withNotes = projects.filter((p) => p.notes);
+    if (!withNotes.length) throw new Error("no project has design notes");
+    for (const project of withNotes) {
+      const notes = loadNotes(project.notes);
+      const target = notesHref(project);
+      for (const [path, width] of [["/", 1280], ["/", 360], ["/projects/", 1280], ["/projects/", 360]]) {
+        if (path === "/" && !project.featured) continue;
+        const where = `${project.slug} card on ${path} at ${width}px`;
+        const page = await openPage(browser, base + path, { width });
+        try {
+          const card = await page.evaluateHandle(
+            (href) => document.querySelector(`main [data-notes-link][href="${href}"]`)?.closest("[data-game], [data-mod]") ?? null,
+            target,
+          );
+          if (!card.asElement()) throw new Error(`${where}: no link to ${target}`);
+          const hit = await page.evaluate((card) => {
+            card.scrollIntoView({ block: "center" });
+            const at = (el, fx, fy) => {
+              const r = el.getBoundingClientRect();
+              return document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest("a")?.getAttribute("href");
+            };
+            return { notes: at(card.querySelector("[data-notes-link]"), 0.5, 0.5), band: at(card, 0.5, 0.2), corner: at(card, 0.97, 0.95) };
+          }, card);
+          expectEqual(hit.notes, target, `${where}: clicking "Design notes" goes to`);
+          expectEqual(hit.band, project.href, `${where}: clicking the top of the card goes to`);
+          expectEqual(hit.corner, project.href, `${where}: clicking the corner of the card goes to`);
+          await page.click(`main [data-notes-link][href="${target}"]`);
+          await page.waitForSelector("[data-design-notes]");
+          await page.waitForFunction(() => {
+            const heading = document.querySelector("[data-design-notes]").parentElement.querySelector("h1, h2");
+            const top = heading.getBoundingClientRect().top;
+            return top >= 0 && top < innerHeight / 2;
+          }, { timeout: 5000 }).catch(() => {
+            throw new Error(`${where}: the notes heading is not in view after following the link`);
+          });
+          expectEqual(await page.evaluate(() => location.pathname + location.hash), target, `${where}: address after the click`);
+        } finally {
+          await page.close();
+        }
+      }
+      // The /projects/<slug>/ address always leads to the notes.
+      const page = await openPage(browser, null);
+      try {
+        await page.goto(`${base}/projects/${project.slug}/`, { waitUntil: "load" });
+        await page.waitForSelector("[data-design-notes]", { timeout: 5000 });
+        const shown = await page.evaluate(() => {
+          const root = document.querySelector("[data-design-notes]");
+          return {
+            address: location.pathname + location.hash,
+            text: root.parentElement.textContent,
+            tags: [...root.querySelectorAll('[aria-label="Tags"] li')].map((li) => li.textContent),
+            sections: [...root.querySelectorAll("section > :is(h2, h3)")].map((h) => h.textContent),
+          };
+        });
+        expectEqual(shown.address, target, `/projects/${project.slug}/ leads to`);
+        for (const text of [notes.title, notes.pitch]) if (!shown.text.includes(text)) throw new Error(`${project.slug}: the notes do not show "${text}"`);
+        expectEqual(shown.tags.join(), notes.tags.join(), `${project.slug}: tags`);
+        expectEqual(shown.sections.join(), notes.sections.map((s) => s.heading).join(), `${project.slug}: sections`);
+      } finally {
+        await page.close();
+      }
+    }
+  },
 
   // On phones, each role's dates fit on one line instead of squeezing beside
   // the title. (Print and desktop are covered by compare-screens.)
