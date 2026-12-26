@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { marked } from "marked";
 
 // Design notes, one Markdown file per project in src/content/notes/, read at
-// build time. The layout is set by docs/specs/2026-12-20-project-notes-format.md:
+// build time. The layout is fixed:
 // a header of `key: value` lines, then these sections in this order.
 export const NOTES_SECTIONS = [
   "Inspiration",
