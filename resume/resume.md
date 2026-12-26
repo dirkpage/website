@@ -29,16 +29,6 @@ Software developer with 5+ years at startups, building full-stack web apps and b
 - Led development of a PERN-stack web app with Stripe and Slack integrations, and deployed and maintained it on AWS.
 - Built a C# .NET app that streamed live neurofeedback data from a PC to the browser over WebSocket and to a Meta Quest 2 headset over TCP and UDP.
 
-## Projects
-
-### [Badminton (dirkpage.dev/badminton)](https://dirkpage.dev/badminton/) <span class="dates">2023</span>
-
-- Designed and built a browser badminton game in React and TypeScript in four days, with its own physics and a computer opponent tuned to make human mistakes.
-
-### Starfield mod <span class="dates">In progress</span>
-
-- A mod that lets you assign crew across the whole fleet of ships you've bought.
-
 ## Skills
 
 **Languages:** TypeScript, JavaScript, C#, Python, Solidity\
