@@ -730,6 +730,22 @@ export const checks = {
     }
   },
 
+  // The resume prints on one Letter page (Print button), and so does the
+  // downloaded PDF, which `pnpm resume:pdf` builds with the same margins.
+  async checkResumeOnePage(browser, base) {
+    const pages = (pdf) => (Buffer.from(pdf).toString("latin1").match(/\/Type \/Page\b/g) ?? []).length;
+    const page = await openPage(browser, base + "/resume/");
+    try {
+      expectEqual(pages(await page.pdf({ format: "Letter", preferCSSPageSize: true })), 1, "printed pages");
+      const href = await page.$eval("a[download]", (a) => a.href);
+      const response = await fetch(href);
+      if (!response.ok) throw new Error(`${href} answered ${response.status}`);
+      expectEqual(pages(await response.arrayBuffer()), 1, "pages in the PDF");
+    } finally {
+      await page.close();
+    }
+  },
+
   // On phones, each role's dates fit on one line instead of squeezing beside
   // the title. (Print and desktop are covered by compare-screens.)
   async checkResumePhone(browser, base) {

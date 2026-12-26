@@ -28,7 +28,7 @@ try {
     path: "resume/resume.pdf",
     format: "Letter",
     printBackground: true,
-    margin: { top: "0.7in", right: "0.75in", bottom: "0.7in", left: "0.75in" },
+    margin: { top: "0.55in", right: "0.75in", bottom: "0.55in", left: "0.75in" },
   });
 } finally {
   await browser.close();
