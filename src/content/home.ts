@@ -8,8 +8,8 @@ export type Home = {
   intro: string;
   // A few sentences in Dirk's own words, under the tagline.
   statement: string[];
-  roles: { title: string; org: string; years: string; summary: string }[];
-  tags: string[];
+  // `tools` are the small tags under each job.
+  roles: { title: string; org: string; years: string; summary: string; tools: string[] }[];
   // Dirk's photo for the home page (and About, if about.ts sets none). Unset, the frame shows the "d" mark.
   photo?: Photo;
 };
@@ -27,15 +27,18 @@ export const home: Home = {
       title: "Software Developer",
       org: "Eco Inc.",
       years: "2023 – 2026",
-      summary: "Backend services in NestJS, chain indexing for EVM and Solana, wallet integrations and AI-assisted workflows.",
+      summary:
+        "Started on the frontend at a web3 startup, then moved into backend work: building services, indexing blockchain data and improving performance.",
+      tools: ["TypeScript", "NestJS", "React", "Next.js"],
     },
     {
       title: "Lead Developer",
       org: "Meta Core Health",
       years: "2020 – 2022",
-      summary: "Led a PERN-stack app with Stripe and Slack, and streamed live neurofeedback data to the browser and a VR headset.",
+      summary:
+        "Led development of a PERN-stack web app, and built the C# app that streamed live neurofeedback data to it and a VR headset.",
+      tools: ["React", "Node.js", "PostgreSQL", "C#", "AWS"],
     },
   ],
-  tags: ["TypeScript", "React", "Next.js", "Node.js", "NestJS", "PostgreSQL"],
   photo: { name: "rooftop", alt: "Dirk" },
 };

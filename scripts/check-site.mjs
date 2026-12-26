@@ -525,6 +525,7 @@ export const checks = {
   async checkHomePage(browser, base) {
     const { projects, featuredProjects } = await import("../src/content/projects.ts");
     const { about, interestsSentence } = await import("../src/content/about.ts");
+    const { home } = await import("../src/content/home.ts");
     const page = await openPage(browser, base + "/");
     try {
       const info = await page.evaluate(() => {
@@ -545,6 +546,10 @@ export const checks = {
           github: github.map((a) => ({ target: a.getAttribute("target"), text: a.textContent })),
           footerGithub: footerGithub ? { target: footerGithub.getAttribute("target"), text: footerGithub.textContent } : null,
           hasWork: !!document.querySelector("main #work"),
+          jobs: [...document.querySelectorAll("main #work > ul > li")].map((job) => ({
+            summary: job.querySelector("p")?.textContent,
+            tools: [...job.querySelectorAll("li")].map((tool) => tool.textContent).join(),
+          })),
           aboutHeading: [...document.querySelectorAll("main h2")].some((h) => h.textContent.trim() === "About"),
           text: document.querySelector("main").textContent.replace(/\s+/g, " "),
           hasFooter: !!document.querySelector("footer a[href^='mailto:']"),
@@ -570,6 +575,11 @@ export const checks = {
         if (!link.text.includes("(opens another site)")) throw new Error(`GitHub link text "${link.text}" does not say it opens another site`);
       }
       if (!info.hasWork) throw new Error("no #work section");
+      expectEqual(info.jobs.length, home.roles.length, "number of jobs");
+      home.roles.forEach((role, i) => {
+        expectEqual(info.jobs[i].summary, role.summary, `${role.org}: summary`);
+        expectEqual(info.jobs[i].tools, role.tools.join(), `${role.org}: tools`);
+      });
       if (info.aboutHeading) throw new Error("the old About section is still on the home page");
       const sentence = interestsSentence(about.interests.map((i) => i.name));
       if (!info.text.includes(sentence)) throw new Error(`no "${sentence}" teaser`);

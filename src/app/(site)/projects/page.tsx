@@ -18,7 +18,7 @@ export default function ProjectsPage() {
       <SiteHeader current="projects" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 sm:px-8 sm:pt-12">
         <h1 className="font-display text-4xl sm:text-5xl">Projects</h1>
-        <p className="mt-2 text-ink-muted">Things I make for fun.</p>
+        <p className="mt-2 text-ink-muted">Games and mods.</p>
         {visibleSections(SECTIONS, projects).map((section) => (
           <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} className="mt-12 scroll-mt-6">
             <h2 id={`${section.id}-heading`} className={section.kind === "game" ? "font-pixel text-3xl" : "font-display text-2xl"}>

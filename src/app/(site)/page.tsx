@@ -60,13 +60,13 @@ export default function Home() {
                   <span className="text-sm text-ink-muted">{role.years}</span>
                 </div>
                 <p className="mt-1 text-sm leading-relaxed">{role.summary}</p>
-              </li>
-            ))}
-          </ul>
-          <ul aria-label="Tools I use most" className="mt-4 flex flex-wrap gap-2">
-            {home.tags.map((tag) => (
-              <li key={tag} className="rounded-md border-[1.5px] border-ink px-2 py-0.5 text-sm">
-                {tag}
+                <ul aria-label={`Tools used at ${role.org}`} className="mt-3 flex flex-wrap gap-2">
+                  {role.tools.map((tool) => (
+                    <li key={tool} className="rounded-md border-[1.5px] border-ink px-2 py-0.5 text-sm">
+                      {tool}
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
@@ -82,7 +82,7 @@ export default function Home() {
             <h2 id="projects-heading" className="font-display text-2xl">
               Projects
             </h2>
-            <p className="mt-1 text-ink-muted">Games and mods I make for fun.</p>
+            <p className="mt-1 text-ink-muted">Games and mods I&apos;ve made.</p>
             <ul className="mt-4 grid gap-6 sm:grid-cols-2">
               {featured.map((project) => (
                 <li key={project.slug}>{project.kind === "game" ? <CartridgeCard game={project} /> : <ModCard mod={project} />}</li>

@@ -65,8 +65,7 @@ export const projects: Project[] = [
     slug: "starfield-mod",
     title: "Starfield mod",
     game: "Starfield",
-    // draft: Dirk to rewrite
-    description: "My first mod for Starfield, coming to Nexus Mods.",
+    description: "Assign crew across the whole fleet of ships you've bought.",
     status: "in progress",
     featured: true,
   },
